@@ -1,8 +1,13 @@
 package com.horneo.app.ui.usuarios
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -10,9 +15,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -28,6 +35,8 @@ fun UsuariosScreen(
     // Id del usuario con la sesión iniciada, para marcar su fila con «(tú)».
     miId: Long,
     onVolver: () -> Unit,
+    onNuevoUsuario: () -> Unit,
+    onUsuario: (UsuarioRespuesta) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: UsuariosViewModel = viewModel(factory = UsuariosViewModel.Factory),
 ) {
@@ -49,22 +58,38 @@ fun UsuariosScreen(
             }
         )
 
-        ContenidoLista(
-            estado = usuarios,
-            // No debería verse nunca (como mínimo está el administrador), pero ContenidoLista lo pide.
-            textoVacio = "No hay usuarios",
-            onReintentar = viewModel::cargar,
-            clave = { it.id },
-        ) { usuario -> FilaUsuario(usuario, esYo = usuario.id == miId) }
+        Box(Modifier.fillMaxSize()) {
+            ContenidoLista(
+                estado = usuarios,
+                // No debería verse nunca (como mínimo está el administrador), pero ContenidoLista lo pide.
+                textoVacio = "No hay usuarios",
+                onReintentar = viewModel::cargar,
+                clave = { it.id },
+                // Hueco al final para que el botón flotante no tape la última fila.
+                margenInferior = PaddingValues(bottom = 88.dp),
+            ) { usuario -> FilaUsuario(usuario, esYo = usuario.id == miId, onClick = { onUsuario(usuario) }) }
+
+            ExtendedFloatingActionButton(
+                onClick = onNuevoUsuario,
+                icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
+                text = { Text("Nuevo usuario") },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(16.dp)
+            )
+        }
     }
 }
 
 @Composable
-private fun FilaUsuario(usuario: UsuarioRespuesta, esYo: Boolean) {
+private fun FilaUsuario(usuario: UsuarioRespuesta, esYo: Boolean, onClick: () -> Unit) {
     ListItem(
         // Los desactivados se ven atenuados, como los productos agotados en Nueva venta, y además
         // llevan la etiqueta con texto, para que se entienda sin depender del color.
-        modifier = if (usuario.activo) Modifier else Modifier.alpha(0.5f),
+        // onClickLabel: TalkBack dice «doble toque para editar» en lugar de solo «doble toque para activar».
+        modifier = Modifier
+            .clickable(onClickLabel = "Editar", onClick = onClick)
+            .then(if (usuario.activo) Modifier else Modifier.alpha(0.5f)),
         headlineContent = { Text(if (esYo) "${usuario.nombre} (tú)" else usuario.nombre) },
         // Debajo: el nombre de usuario con el que entra y su rol.
         supportingContent = { Text("${usuario.username} · ${usuario.rol.texto}") },

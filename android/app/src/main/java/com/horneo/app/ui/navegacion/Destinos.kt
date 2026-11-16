@@ -77,6 +77,13 @@ data object CambiarPasswordRuta
 @Serializable
 data object UsuariosRuta
 
+// El mismo formulario sirve para crear (id = NUEVO_USUARIO) y para editar (id del usuario).
+// Se usa -1 en lugar de null por lo mismo que en RegistrarProduccionRuta.
+@Serializable
+data class FormularioUsuarioRuta(val id: Long = NUEVO_USUARIO)
+
+const val NUEVO_USUARIO = -1L
+
 // Pestañas de la barra inferior, en el orden en que aparecen.
 enum class Pestana(val ruta: Any, val etiqueta: String, @DrawableRes val icono: Int) {
     INICIO(InicioRuta, "Inicio", R.drawable.ic_home),

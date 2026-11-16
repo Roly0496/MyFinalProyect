@@ -32,6 +32,7 @@ import com.horneo.app.ui.cuenta.CuentaScreen
 import com.horneo.app.ui.inicio.InicioScreen
 import com.horneo.app.ui.produccion.ProduccionScreen
 import com.horneo.app.ui.produccion.RegistrarProduccionScreen
+import com.horneo.app.ui.usuarios.FormularioUsuarioScreen
 import com.horneo.app.ui.usuarios.UsuariosScreen
 import com.horneo.app.ui.ventas.NuevaVentaScreen
 import com.horneo.app.ui.ventas.TicketScreen
@@ -93,7 +94,19 @@ fun PantallaPrincipal(sesion: Sesion, modifier: Modifier = Modifier) {
                 )
             }
             composable<UsuariosRuta> {
-                UsuariosScreen(miId = sesion.usuarioId, onVolver = { navController.popBackStack() })
+                UsuariosScreen(
+                    miId = sesion.usuarioId,
+                    onVolver = { navController.popBackStack() },
+                    onNuevoUsuario = { navController.navigate(FormularioUsuarioRuta()) },
+                    onUsuario = { usuario -> navController.navigate(FormularioUsuarioRuta(usuario.id)) }
+                )
+            }
+            composable<FormularioUsuarioRuta> {
+                FormularioUsuarioScreen(
+                    // Cerrar y guardar vuelven a la lista, que se recarga sola al volver a verse.
+                    onCerrar = { navController.popBackStack() },
+                    onGuardado = { navController.popBackStack() }
+                )
             }
             composable<CambiarPasswordRuta> {
                 CambiarPasswordScreen(

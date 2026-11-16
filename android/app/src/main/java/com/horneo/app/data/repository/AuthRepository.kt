@@ -7,6 +7,7 @@ import com.horneo.app.data.remote.HorneoApi
 import com.horneo.app.data.remote.LoginPeticion
 import com.horneo.app.data.remote.UsuarioRespuesta
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 
 class AuthRepository(private val api: HorneoApi, private val sesionStore: SesionStore) {
 
@@ -23,6 +24,12 @@ class AuthRepository(private val api: HorneoApi, private val sesionStore: Sesion
 
     suspend fun cambiarMiPassword(actual: String, nueva: String): Result<Unit> =
         runCatching { api.cambiarMiPassword(CambiarMiPasswordPeticion(actual, nueva)) }
+
+    // Si el administrador se cambia su propio nombre, se guarda también en la sesión, para que
+    // la pantalla Cuenta muestre el nuevo sin tener que volver a entrar.
+    suspend fun actualizarNombreSesion(nombre: String) {
+        sesionStore.sesion.first()?.let { sesionStore.guardar(it.copy(nombre = nombre)) }
+    }
 
     suspend fun logout() {
         sesionStore.borrar()
