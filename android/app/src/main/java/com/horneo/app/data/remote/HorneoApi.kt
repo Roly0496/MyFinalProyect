@@ -1,8 +1,10 @@
 package com.horneo.app.data.remote
 
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -13,6 +15,33 @@ interface HorneoApi {
 
     @GET("api/usuarios/yo")
     suspend fun yo(): UsuarioRespuesta
+
+    // El backend responde 204 No Content (sin cuerpo): por eso la función devuelve Unit.
+    @PUT("api/usuarios/yo/password")
+    suspend fun cambiarMiPassword(@Body peticion: CambiarMiPasswordPeticion)
+
+    // Gestión de usuarios: todo solo administrador (un empleado recibe 403).
+    @GET("api/usuarios")
+    suspend fun usuarios(): List<UsuarioRespuesta>
+
+    @GET("api/usuarios/{id}")
+    suspend fun usuario(@Path("id") id: Long): UsuarioRespuesta
+
+    @POST("api/usuarios")
+    suspend fun crearUsuario(@Body peticion: CrearUsuarioPeticion): UsuarioRespuesta
+
+    @PUT("api/usuarios/{id}")
+    suspend fun actualizarUsuario(@Path("id") id: Long, @Body peticion: ActualizarUsuarioPeticion): UsuarioRespuesta
+
+    @PUT("api/usuarios/{id}/password")
+    suspend fun cambiarPasswordDeUsuario(@Path("id") id: Long, @Body peticion: NuevaPasswordPeticion)
+
+    // Desactivar no borra al usuario: sus ventas y movimientos siguen apuntando a él.
+    @DELETE("api/usuarios/{id}")
+    suspend fun desactivarUsuario(@Path("id") id: Long)
+
+    @POST("api/usuarios/{id}/activar")
+    suspend fun activarUsuario(@Path("id") id: Long)
 
     @GET("api/materias-primas")
     suspend fun materiasPrimas(): List<MateriaPrimaRespuesta>

@@ -9,6 +9,7 @@ import com.horneo.app.data.repository.MateriaPrimaRepository
 import com.horneo.app.data.repository.MovimientoRepository
 import com.horneo.app.data.repository.ProduccionRepository
 import com.horneo.app.data.repository.ProductoRepository
+import com.horneo.app.data.repository.UsuarioRepository
 import com.horneo.app.data.repository.VentaRepository
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
@@ -48,4 +49,6 @@ class AppContainer(context: Context) {
     val produccionRepository = ProduccionRepository(api)
 
     val ventaRepository = VentaRepository(api)
+
+    val usuarioRepository = UsuarioRepository(api)
 }

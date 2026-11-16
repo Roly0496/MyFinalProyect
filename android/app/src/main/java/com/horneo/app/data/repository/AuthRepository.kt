@@ -2,6 +2,7 @@ package com.horneo.app.data.repository
 
 import com.horneo.app.data.local.Sesion
 import com.horneo.app.data.local.SesionStore
+import com.horneo.app.data.remote.CambiarMiPasswordPeticion
 import com.horneo.app.data.remote.HorneoApi
 import com.horneo.app.data.remote.LoginPeticion
 import com.horneo.app.data.remote.UsuarioRespuesta
@@ -19,6 +20,9 @@ class AuthRepository(private val api: HorneoApi, private val sesionStore: Sesion
     }
 
     suspend fun comprobarSesion(): Result<UsuarioRespuesta> = runCatching { api.yo() }
+
+    suspend fun cambiarMiPassword(actual: String, nueva: String): Result<Unit> =
+        runCatching { api.cambiarMiPassword(CambiarMiPasswordPeticion(actual, nueva)) }
 
     suspend fun logout() {
         sesionStore.borrar()
