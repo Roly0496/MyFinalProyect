@@ -27,6 +27,7 @@ import com.horneo.app.ui.almacen.DetalleMateriaPrimaScreen
 import com.horneo.app.ui.almacen.DetalleProductoScreen
 import com.horneo.app.ui.almacen.ElementoMovimiento
 import com.horneo.app.ui.almacen.FormularioMovimientoScreen
+import com.horneo.app.ui.cuenta.CuentaScreen
 import com.horneo.app.ui.inicio.InicioScreen
 import com.horneo.app.ui.produccion.ProduccionScreen
 import com.horneo.app.ui.produccion.RegistrarProduccionScreen
@@ -42,6 +43,8 @@ fun PantallaPrincipal(sesion: Sesion, modifier: Modifier = Modifier) {
     // Se vuelve a dibujar cada vez que cambia la pantalla actual, para marcar la pestaña activa.
     val entradaActual by navController.currentBackStackEntryAsState()
     val destinoActual = entradaActual?.destination
+    // launchSingleTop: si ya se está en Cuenta, no se abre otra encima.
+    val abrirCuenta = { navController.navigate(CuentaRuta) { launchSingleTop = true } }
 
     Scaffold(
         modifier = modifier,
@@ -78,7 +81,10 @@ fun PantallaPrincipal(sesion: Sesion, modifier: Modifier = Modifier) {
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding)
         ) {
-            composable<InicioRuta> { InicioScreen(sesion) }
+            composable<InicioRuta> { InicioScreen(sesion, onCuenta = abrirCuenta) }
+            composable<CuentaRuta> {
+                CuentaScreen(sesion = sesion, onVolver = { navController.popBackStack() })
+            }
             navigation<AlmacenGrafo>(startDestination = AlmacenRuta) {
                 composable<AlmacenRuta> {
                     AlmacenScreen(
@@ -87,7 +93,8 @@ fun PantallaPrincipal(sesion: Sesion, modifier: Modifier = Modifier) {
                         },
                         onProductoClick = { producto ->
                             navController.navigate(DetalleProductoRuta(producto.id, producto.nombre))
-                        }
+                        },
+                        onCuenta = abrirCuenta
                     )
                 }
                 composable<DetalleMateriaPrimaRuta> { entrada ->
@@ -130,7 +137,10 @@ fun PantallaPrincipal(sesion: Sesion, modifier: Modifier = Modifier) {
             }
             navigation<ProduccionGrafo>(startDestination = ProduccionRuta) {
                 composable<ProduccionRuta> {
-                    ProduccionScreen(onRegistrar = { navController.navigate(RegistrarProduccionRuta()) })
+                    ProduccionScreen(
+                        onRegistrar = { navController.navigate(RegistrarProduccionRuta()) },
+                        onCuenta = abrirCuenta
+                    )
                 }
                 composable<RegistrarProduccionRuta> {
                     RegistrarProduccionScreen(
@@ -145,7 +155,8 @@ fun PantallaPrincipal(sesion: Sesion, modifier: Modifier = Modifier) {
                     VentasScreen(
                         esAdmin = sesion.rol == Rol.ADMIN,
                         onNuevaVenta = { navController.navigate(NuevaVentaRuta) },
-                        onVenta = { venta -> navController.navigate(TicketRuta(venta.id)) }
+                        onVenta = { venta -> navController.navigate(TicketRuta(venta.id)) },
+                        onCuenta = abrirCuenta
                     )
                 }
                 composable<NuevaVentaRuta> {

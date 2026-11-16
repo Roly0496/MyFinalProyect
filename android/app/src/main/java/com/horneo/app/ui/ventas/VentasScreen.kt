@@ -28,6 +28,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.horneo.app.R
 import com.horneo.app.data.remote.CajaRespuesta
 import com.horneo.app.data.remote.VentaRespuesta
+import com.horneo.app.ui.componentes.BotonCuenta
 import com.horneo.app.ui.componentes.ContenidoLista
 import com.horneo.app.ui.componentes.SelectorDia
 import com.horneo.app.ui.formatearHora
@@ -40,6 +41,7 @@ fun VentasScreen(
     esAdmin: Boolean,
     onNuevaVenta: () -> Unit,
     onVenta: (VentaRespuesta) -> Unit,
+    onCuenta: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: VentasViewModel = viewModel(factory = VentasViewModel.factory(esAdmin)),
 ) {
@@ -54,7 +56,7 @@ fun VentasScreen(
     }
 
     Column(modifier = modifier.fillMaxSize()) {
-        TopAppBar(title = { Text("Ventas") })
+        TopAppBar(title = { Text("Ventas") }, actions = { BotonCuenta(onCuenta) })
 
         SelectorDia(dia = dia, onCambiarDia = viewModel::elegirDia)
 

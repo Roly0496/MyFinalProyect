@@ -66,6 +66,10 @@ data object NuevaVentaRuta
 @Serializable
 data class TicketRuta(val ventaId: Long, val recienCobrada: Boolean = false)
 
+// Cuenta no es una pestaña: se abre con el icono de la barra superior desde cualquiera de ellas.
+@Serializable
+data object CuentaRuta
+
 // Pestañas de la barra inferior, en el orden en que aparecen.
 enum class Pestana(val ruta: Any, val etiqueta: String, @DrawableRes val icono: Int) {
     INICIO(InicioRuta, "Inicio", R.drawable.ic_home),

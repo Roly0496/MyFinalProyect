@@ -23,6 +23,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.horneo.app.data.remote.MateriaPrimaRespuesta
 import com.horneo.app.data.remote.ProductoRespuesta
 import com.horneo.app.data.remote.TipoProducto
+import com.horneo.app.ui.componentes.BotonCuenta
 import com.horneo.app.ui.componentes.ContenidoLista
 import com.horneo.app.ui.componentes.EtiquetaAviso
 import com.horneo.app.ui.formatearCantidad
@@ -37,6 +38,7 @@ fun AlmacenScreen(
     // Quien la usa (PantallaPrincipal) decide qué hacer, así la pantalla no depende de la navegación.
     onMateriaPrimaClick: (MateriaPrimaRespuesta) -> Unit,
     onProductoClick: (ProductoRespuesta) -> Unit,
+    onCuenta: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: AlmacenViewModel = viewModel(factory = AlmacenViewModel.Factory)
 ) {
@@ -53,7 +55,7 @@ fun AlmacenScreen(
     var pestanaElegida by rememberSaveable { mutableIntStateOf(0) }
 
     Column(modifier = modifier.fillMaxSize()) {
-        TopAppBar(title = { Text("Almacén") })
+        TopAppBar(title = { Text("Almacén") }, actions = { BotonCuenta(onCuenta) })
 
         PrimaryTabRow(selectedTabIndex = pestanaElegida) {
             pestanas.forEachIndexed { indice, titulo ->

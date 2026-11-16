@@ -28,10 +28,6 @@ class InicioViewModel(private val authRepository: AuthRepository) : ViewModel() 
         }
     }
 
-    fun cerrarSesion() {
-        viewModelScope.launch { authRepository.logout() }
-    }
-
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {

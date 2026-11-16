@@ -23,6 +23,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.horneo.app.R
 import com.horneo.app.data.remote.ProduccionRespuesta
+import com.horneo.app.ui.componentes.BotonCuenta
 import com.horneo.app.ui.componentes.ContenidoLista
 import com.horneo.app.ui.componentes.SelectorDia
 import com.horneo.app.ui.formatearHora
@@ -33,6 +34,7 @@ import com.horneo.app.ui.formatearHora
 @Composable
 fun ProduccionScreen(
     onRegistrar: () -> Unit,
+    onCuenta: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ProduccionViewModel = viewModel(factory = ProduccionViewModel.Factory),
 ) {
@@ -46,7 +48,7 @@ fun ProduccionScreen(
     }
 
     Column(modifier = modifier.fillMaxSize()) {
-        TopAppBar(title = { Text("Producción") })
+        TopAppBar(title = { Text("Producción") }, actions = { BotonCuenta(onCuenta) })
 
         SelectorDia(dia = dia, onCambiarDia = viewModel::elegirDia)
 
