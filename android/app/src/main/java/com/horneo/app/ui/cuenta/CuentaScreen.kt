@@ -26,6 +26,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.horneo.app.R
 import com.horneo.app.data.local.Sesion
 import com.horneo.app.data.remote.Rol
+import com.horneo.app.ui.usuarios.texto
 
 // Pantalla Cuenta: quién ha iniciado sesión y las opciones de la cuenta.
 // Se abre con el icono de cuenta de la barra superior.
@@ -35,6 +36,7 @@ fun CuentaScreen(
     sesion: Sesion,
     onVolver: () -> Unit,
     onCambiarPassword: () -> Unit,
+    onUsuarios: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: CuentaViewModel = viewModel(factory = CuentaViewModel.Factory),
 ) {
@@ -55,7 +57,7 @@ fun CuentaScreen(
         Column(Modifier.padding(horizontal = 16.dp, vertical = 24.dp)) {
             Text(sesion.nombre, style = MaterialTheme.typography.headlineSmall)
             Text(
-                textoRol(sesion.rol),
+                sesion.rol.texto,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -70,6 +72,16 @@ fun CuentaScreen(
             trailingContent = { Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null) },
             modifier = Modifier.clickable(onClick = onCambiarPassword)
         )
+
+        // Solo el administrador: al empleado la opción se le oculta (la API le respondería 403).
+        if (sesion.rol == Rol.ADMIN) {
+            ListItem(
+                headlineContent = { Text("Usuarios") },
+                leadingContent = { Icon(painterResource(R.drawable.ic_group), contentDescription = null) },
+                trailingContent = { Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null) },
+                modifier = Modifier.clickable(onClick = onUsuarios)
+            )
+        }
 
         // Cerrar sesión va en rojo (color "error" del tema) porque saca al usuario de la app.
         ListItem(
@@ -103,9 +115,4 @@ fun CuentaScreen(
             }
         )
     }
-}
-
-private fun textoRol(rol: Rol): String = when (rol) {
-    Rol.ADMIN -> "Administrador"
-    Rol.EMPLEADO -> "Empleado"
 }

@@ -73,6 +73,10 @@ data object CuentaRuta
 @Serializable
 data object CambiarPasswordRuta
 
+// Gestión de usuarios: solo se llega desde Cuenta, y la opción solo la ve el administrador.
+@Serializable
+data object UsuariosRuta
+
 // Pestañas de la barra inferior, en el orden en que aparecen.
 enum class Pestana(val ruta: Any, val etiqueta: String, @DrawableRes val icono: Int) {
     INICIO(InicioRuta, "Inicio", R.drawable.ic_home),

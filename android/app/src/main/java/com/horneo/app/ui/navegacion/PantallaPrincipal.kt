@@ -32,6 +32,7 @@ import com.horneo.app.ui.cuenta.CuentaScreen
 import com.horneo.app.ui.inicio.InicioScreen
 import com.horneo.app.ui.produccion.ProduccionScreen
 import com.horneo.app.ui.produccion.RegistrarProduccionScreen
+import com.horneo.app.ui.usuarios.UsuariosScreen
 import com.horneo.app.ui.ventas.NuevaVentaScreen
 import com.horneo.app.ui.ventas.TicketScreen
 import com.horneo.app.ui.ventas.VentasScreen
@@ -87,8 +88,12 @@ fun PantallaPrincipal(sesion: Sesion, modifier: Modifier = Modifier) {
                 CuentaScreen(
                     sesion = sesion,
                     onVolver = { navController.popBackStack() },
-                    onCambiarPassword = { navController.navigate(CambiarPasswordRuta) }
+                    onCambiarPassword = { navController.navigate(CambiarPasswordRuta) },
+                    onUsuarios = { navController.navigate(UsuariosRuta) }
                 )
+            }
+            composable<UsuariosRuta> {
+                UsuariosScreen(miId = sesion.usuarioId, onVolver = { navController.popBackStack() })
             }
             composable<CambiarPasswordRuta> {
                 CambiarPasswordScreen(
