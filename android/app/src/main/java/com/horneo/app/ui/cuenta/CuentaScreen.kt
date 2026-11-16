@@ -34,6 +34,7 @@ import com.horneo.app.data.remote.Rol
 fun CuentaScreen(
     sesion: Sesion,
     onVolver: () -> Unit,
+    onCambiarPassword: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: CuentaViewModel = viewModel(factory = CuentaViewModel.Factory),
 ) {
@@ -61,6 +62,14 @@ fun CuentaScreen(
         }
 
         HorizontalDivider()
+
+        ListItem(
+            headlineContent = { Text("Cambiar contraseña") },
+            leadingContent = { Icon(painterResource(R.drawable.ic_password), contentDescription = null) },
+            // La flecha indica que se abre otra pantalla.
+            trailingContent = { Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null) },
+            modifier = Modifier.clickable(onClick = onCambiarPassword)
+        )
 
         // Cerrar sesión va en rojo (color "error" del tema) porque saca al usuario de la app.
         ListItem(

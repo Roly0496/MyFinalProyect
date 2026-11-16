@@ -70,6 +70,9 @@ data class TicketRuta(val ventaId: Long, val recienCobrada: Boolean = false)
 @Serializable
 data object CuentaRuta
 
+@Serializable
+data object CambiarPasswordRuta
+
 // Pestañas de la barra inferior, en el orden en que aparecen.
 enum class Pestana(val ruta: Any, val etiqueta: String, @DrawableRes val icono: Int) {
     INICIO(InicioRuta, "Inicio", R.drawable.ic_home),

@@ -27,6 +27,7 @@ import com.horneo.app.ui.almacen.DetalleMateriaPrimaScreen
 import com.horneo.app.ui.almacen.DetalleProductoScreen
 import com.horneo.app.ui.almacen.ElementoMovimiento
 import com.horneo.app.ui.almacen.FormularioMovimientoScreen
+import com.horneo.app.ui.cuenta.CambiarPasswordScreen
 import com.horneo.app.ui.cuenta.CuentaScreen
 import com.horneo.app.ui.inicio.InicioScreen
 import com.horneo.app.ui.produccion.ProduccionScreen
@@ -83,7 +84,17 @@ fun PantallaPrincipal(sesion: Sesion, modifier: Modifier = Modifier) {
         ) {
             composable<InicioRuta> { InicioScreen(sesion, onCuenta = abrirCuenta) }
             composable<CuentaRuta> {
-                CuentaScreen(sesion = sesion, onVolver = { navController.popBackStack() })
+                CuentaScreen(
+                    sesion = sesion,
+                    onVolver = { navController.popBackStack() },
+                    onCambiarPassword = { navController.navigate(CambiarPasswordRuta) }
+                )
+            }
+            composable<CambiarPasswordRuta> {
+                CambiarPasswordScreen(
+                    onCerrar = { navController.popBackStack() },
+                    onGuardado = { navController.popBackStack() }
+                )
             }
             navigation<AlmacenGrafo>(startDestination = AlmacenRuta) {
                 composable<AlmacenRuta> {
