@@ -1,9 +1,14 @@
 package com.horneo.app.ui.almacen
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
@@ -17,9 +22,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.horneo.app.R
 import com.horneo.app.data.remote.MateriaPrimaRespuesta
 import com.horneo.app.data.remote.ProductoRespuesta
 import com.horneo.app.data.remote.TipoProducto
@@ -39,6 +47,9 @@ fun AlmacenScreen(
     onMateriaPrimaClick: (MateriaPrimaRespuesta) -> Unit,
     onProductoClick: (ProductoRespuesta) -> Unit,
     onCuenta: () -> Unit,
+    // Solo el administrador ve el botón «Nueva materia prima».
+    esAdmin: Boolean,
+    onNuevaMateriaPrima: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: AlmacenViewModel = viewModel(factory = AlmacenViewModel.Factory)
 ) {
@@ -67,20 +78,38 @@ fun AlmacenScreen(
             }
         }
 
-        when (pestanaElegida) {
-            0 -> ContenidoLista(
-                estado = materiasPrimas,
-                textoVacio = "Todavía no hay materias primas",
-                onReintentar = viewModel::cargarMateriasPrimas,
-                clave = { it.id }
-            ) { materiaPrima -> FilaMateriaPrima(materiaPrima, onClick = { onMateriaPrimaClick(materiaPrima) }) }
+        // Con el botón flotante, la lista deja sitio al final para que no tape la última fila.
+        val margenInferior = if (esAdmin) PaddingValues(bottom = 88.dp) else PaddingValues()
 
-            else -> ContenidoLista(
-                estado = productos,
-                textoVacio = "Todavía no hay productos",
-                onReintentar = viewModel::cargarProductos,
-                clave = { it.id }
-            ) { producto -> FilaProducto(producto, onClick = { onProductoClick(producto) }) }
+        Box(Modifier.fillMaxSize()) {
+            when (pestanaElegida) {
+                0 -> ContenidoLista(
+                    estado = materiasPrimas,
+                    textoVacio = "Todavía no hay materias primas",
+                    onReintentar = viewModel::cargarMateriasPrimas,
+                    clave = { it.id },
+                    margenInferior = margenInferior,
+                ) { materiaPrima -> FilaMateriaPrima(materiaPrima, onClick = { onMateriaPrimaClick(materiaPrima) }) }
+
+                else -> ContenidoLista(
+                    estado = productos,
+                    textoVacio = "Todavía no hay productos",
+                    onReintentar = viewModel::cargarProductos,
+                    clave = { it.id }
+                ) { producto -> FilaProducto(producto, onClick = { onProductoClick(producto) }) }
+            }
+
+            // De momento solo en la pestaña de materias primas: el de productos llega con su formulario.
+            if (esAdmin && pestanaElegida == 0) {
+                ExtendedFloatingActionButton(
+                    onClick = onNuevaMateriaPrima,
+                    icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
+                    text = { Text("Nueva materia prima") },
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(16.dp)
+                )
+            }
         }
     }
 }

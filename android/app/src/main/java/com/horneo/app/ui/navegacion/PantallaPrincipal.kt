@@ -26,6 +26,7 @@ import com.horneo.app.ui.almacen.AlmacenScreen
 import com.horneo.app.ui.almacen.DetalleMateriaPrimaScreen
 import com.horneo.app.ui.almacen.DetalleProductoScreen
 import com.horneo.app.ui.almacen.ElementoMovimiento
+import com.horneo.app.ui.almacen.FormularioMateriaPrimaScreen
 import com.horneo.app.ui.almacen.FormularioMovimientoScreen
 import com.horneo.app.ui.cuenta.CambiarPasswordScreen
 import com.horneo.app.ui.cuenta.CuentaScreen
@@ -123,7 +124,9 @@ fun PantallaPrincipal(sesion: Sesion, modifier: Modifier = Modifier) {
                         onProductoClick = { producto ->
                             navController.navigate(DetalleProductoRuta(producto.id, producto.nombre))
                         },
-                        onCuenta = abrirCuenta
+                        onCuenta = abrirCuenta,
+                        esAdmin = sesion.rol == Rol.ADMIN,
+                        onNuevaMateriaPrima = { navController.navigate(FormularioMateriaPrimaRuta()) }
                     )
                 }
                 composable<DetalleMateriaPrimaRuta> { entrada ->
@@ -137,7 +140,8 @@ fun PantallaPrincipal(sesion: Sesion, modifier: Modifier = Modifier) {
                             navController.navigate(
                                 FormularioMovimientoRuta(ruta.id, ruta.nombre, tipo, ElementoMovimiento.MATERIA_PRIMA)
                             )
-                        }
+                        },
+                        onEditar = { navController.navigate(FormularioMateriaPrimaRuta(ruta.id)) }
                     )
                 }
                 composable<DetalleProductoRuta> { entrada ->
@@ -152,6 +156,28 @@ fun PantallaPrincipal(sesion: Sesion, modifier: Modifier = Modifier) {
                             )
                         },
                         onProducir = { navController.navigate(RegistrarProduccionRuta(ruta.id)) }
+                    )
+                }
+                composable<FormularioMateriaPrimaRuta> { entrada ->
+                    val esNueva = entrada.toRoute<FormularioMateriaPrimaRuta>().id == NUEVA_MATERIA_PRIMA
+                    FormularioMateriaPrimaScreen(
+                        onCerrar = { navController.popBackStack() },
+                        // Al guardar se abre el detalle con el nombre que ha guardado el backend.
+                        // Al crear, el formulario se sustituye por el detalle (para registrar la primera
+                        // entrada); al editar, se sustituye también el detalle antiguo, que tenía el nombre
+                        // anterior en la ruta.
+                        onGuardada = { materiaPrima ->
+                            val detalle = DetalleMateriaPrimaRuta(materiaPrima.id, materiaPrima.nombre)
+                            navController.navigate(detalle) {
+                                if (esNueva) {
+                                    popUpTo<FormularioMateriaPrimaRuta> { inclusive = true }
+                                } else {
+                                    popUpTo<DetalleMateriaPrimaRuta> { inclusive = true }
+                                }
+                            }
+                        },
+                        // Desactivada ya no tiene detalle que ver: se vuelve directamente a la lista.
+                        onDesactivada = { navController.popBackStack(AlmacenRuta, inclusive = false) }
                     )
                 }
                 composable<FormularioMovimientoRuta> { entrada ->

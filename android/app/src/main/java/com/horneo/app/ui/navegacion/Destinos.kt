@@ -38,6 +38,12 @@ data class FormularioMovimientoRuta(
     val elemento: ElementoMovimiento,
 )
 
+// Alta y edición de una materia prima (solo administrador): -1 para crear, el id para editar.
+@Serializable
+data class FormularioMateriaPrimaRuta(val id: Long = NUEVA_MATERIA_PRIMA)
+
+const val NUEVA_MATERIA_PRIMA = -1L
+
 // Producción también es un subgrafo: la lista del día y el formulario para registrar.
 @Serializable
 data object ProduccionGrafo

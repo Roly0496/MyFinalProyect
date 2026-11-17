@@ -45,6 +45,7 @@ fun DetalleMateriaPrimaScreen(
     esAdmin: Boolean,
     onVolver: () -> Unit,
     onMovimiento: (TipoFormularioMovimiento) -> Unit,
+    onEditar: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: DetalleMateriaPrimaViewModel = viewModel(factory = DetalleMateriaPrimaViewModel.Factory),
 ) {
@@ -64,6 +65,14 @@ fun DetalleMateriaPrimaScreen(
                 // Es un botón, así que lleva descripción para TalkBack.
                 IconButton(onClick = onVolver) {
                     Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Volver")
+                }
+            },
+            actions = {
+                // Editar es solo para el administrador; para el empleado el lápiz no aparece.
+                if (esAdmin) {
+                    IconButton(onClick = onEditar) {
+                        Icon(painterResource(R.drawable.ic_edit), contentDescription = "Editar")
+                    }
                 }
             }
         )
