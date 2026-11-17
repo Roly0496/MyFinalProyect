@@ -12,21 +12,29 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -65,6 +73,23 @@ fun FormularioUsuarioScreen(
         }
     }
 
+    // Avisos de las acciones (contraseña, desactivar, activar). La pantalla no se cierra.
+    LaunchedEffect(estado.aviso) {
+        estado.aviso?.let { aviso ->
+            Toast.makeText(contexto, aviso, Toast.LENGTH_SHORT).show()
+            viewModel.avisoMostrado()
+        }
+    }
+
+    if (estado.dialogoPassword) {
+        DialogoPasswordNueva(
+            estado = estado,
+            onCambio = viewModel::cambiarPasswordNueva,
+            onGuardar = viewModel::guardarPasswordNueva,
+            onCancelar = viewModel::cerrarDialogoPassword,
+        )
+    }
+
     Column(modifier = modifier.fillMaxSize()) {
         TopAppBar(
             title = { Text(if (esNuevo) "Nuevo usuario" else "Editar usuario") },
@@ -99,6 +124,8 @@ fun FormularioUsuarioScreen(
                 onPassword = viewModel::cambiarPassword,
                 onRol = viewModel::cambiarRol,
                 onGuardar = viewModel::guardar,
+                onPasswordNueva = viewModel::abrirDialogoPassword,
+                onCambiarActivo = viewModel::cambiarActivo,
             )
         }
     }
@@ -114,6 +141,8 @@ private fun CamposUsuario(
     onPassword: (String) -> Unit,
     onRol: (Rol) -> Unit,
     onGuardar: () -> Unit,
+    onPasswordNueva: () -> Unit,
+    onCambiarActivo: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -158,7 +187,7 @@ private fun CamposUsuario(
         )
 
         // La contraseña solo se pide al crear. Para cambiar la de un usuario que ya existe
-        // habrá un botón aparte.
+        // está el botón «Poner contraseña nueva», más abajo.
         if (esNuevo) {
             CampoPassword(
                 valor = estado.password,
@@ -207,7 +236,110 @@ private fun CamposUsuario(
                 Text(if (esNuevo) "Crear usuario" else "Guardar cambios")
             }
         }
+
+        // Las acciones solo tienen sentido con un usuario que ya existe, y nunca sobre uno mismo:
+        // la contraseña propia se cambia desde Cuenta (que pide la actual) y nadie puede desactivarse.
+        if (!esNuevo && !estado.esYo) {
+            AccionesUsuario(estado, onPasswordNueva, onCambiarActivo)
+        }
     }
+}
+
+@Composable
+private fun AccionesUsuario(
+    estado: FormularioUsuarioUiState,
+    onPasswordNueva: () -> Unit,
+    onCambiarActivo: () -> Unit,
+) {
+    // Confirmación antes de desactivar. Activar no la pide: no tiene consecuencias que lamentar.
+    var confirmandoDesactivar by rememberSaveable { mutableStateOf(false) }
+
+    HorizontalDivider(Modifier.padding(vertical = 16.dp))
+
+    OutlinedButton(
+        onClick = onPasswordNueva,
+        enabled = !estado.enviandoAccion,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text("Poner contraseña nueva")
+    }
+
+    if (estado.activo) {
+        // En rojo porque deja al usuario sin poder entrar.
+        OutlinedButton(
+            onClick = { confirmandoDesactivar = true },
+            enabled = !estado.enviandoAccion,
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Desactivar usuario")
+        }
+    } else {
+        OutlinedButton(
+            onClick = onCambiarActivo,
+            enabled = !estado.enviandoAccion,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Activar usuario")
+        }
+    }
+
+    if (confirmandoDesactivar) {
+        AlertDialog(
+            onDismissRequest = { confirmandoDesactivar = false },
+            title = { Text("¿Desactivar a ${estado.nombre}?") },
+            text = {
+                Text(
+                    "No podrá entrar en la app. Sus ventas y movimientos se conservan, " +
+                        "y puedes volver a activarlo cuando quieras."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmandoDesactivar = false
+                    onCambiarActivo()
+                }) { Text("Desactivar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmandoDesactivar = false }) { Text("Cancelar") }
+            }
+        )
+    }
+}
+
+// Diálogo para poner una contraseña nueva a otro usuario, por ejemplo si se le ha olvidado.
+// No hace falta saber la anterior: por eso solo lo puede hacer el administrador.
+@Composable
+private fun DialogoPasswordNueva(
+    estado: FormularioUsuarioUiState,
+    onCambio: (String) -> Unit,
+    onGuardar: () -> Unit,
+    onCancelar: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onCancelar,
+        title = { Text("Contraseña nueva") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Para ${estado.nombre}. Dísela para que pueda entrar; después podrá cambiarla desde su cuenta.")
+                CampoPassword(
+                    valor = estado.passwordNueva,
+                    onCambio = onCambio,
+                    etiqueta = "Contraseña nueva",
+                    error = estado.errorPasswordNueva,
+                    ayuda = "Al menos $PASSWORD_MINIMO caracteres",
+                    onListo = onGuardar,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onGuardar, enabled = !estado.enviandoAccion) { Text("Guardar") }
+        },
+        dismissButton = {
+            TextButton(onClick = onCancelar) { Text("Cancelar") }
+        }
+    )
 }
 
 // Qué puede hacer cada rol, para que el administrador elija sabiendo lo que da.

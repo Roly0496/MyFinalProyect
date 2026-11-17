@@ -14,6 +14,7 @@ import com.horneo.app.data.remote.Rol
 import com.horneo.app.data.remote.mensajeDeError
 import com.horneo.app.data.repository.AuthRepository
 import com.horneo.app.data.repository.UsuarioRepository
+import com.horneo.app.ui.cuenta.errorPasswordNueva
 import com.horneo.app.ui.navegacion.FormularioUsuarioRuta
 import com.horneo.app.ui.navegacion.NUEVO_USUARIO
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,6 +40,16 @@ data class FormularioUsuarioUiState(
     // Error que devuelve el backend, por ejemplo «Ya existe el usuario carmen».
     val errorEnvio: String? = null,
     val guardado: Boolean = false,
+    // Solo al editar: si el usuario está activo (decide si se ofrece Desactivar o Activar).
+    val activo: Boolean = true,
+    // Diálogo «Poner contraseña nueva»: si está abierto, lo escrito y su error.
+    val dialogoPassword: Boolean = false,
+    val passwordNueva: String = "",
+    val errorPasswordNueva: String? = null,
+    // Mientras se envía una acción (contraseña, desactivar o activar).
+    val enviandoAccion: Boolean = false,
+    // Aviso corto para mostrar cuando una acción sale bien. La pantalla lo muestra y avisa con avisoMostrado().
+    val aviso: String? = null,
 )
 
 class FormularioUsuarioViewModel(
@@ -70,6 +81,7 @@ class FormularioUsuarioViewModel(
                             username = usuario.username,
                             rol = usuario.rol,
                             esYo = usuario.id == miId,
+                            activo = usuario.activo,
                         )
                     }
                 },
@@ -126,6 +138,74 @@ class FormularioUsuarioViewModel(
                 onFailure = { error -> _estado.update { it.copy(enviando = false, errorEnvio = mensajeDeError(error)) } }
             )
         }
+    }
+
+    // --- Acciones sobre un usuario que ya existe (solo al editar) ---
+
+    fun abrirDialogoPassword() {
+        _estado.update { it.copy(dialogoPassword = true, passwordNueva = "", errorPasswordNueva = null) }
+    }
+
+    fun cerrarDialogoPassword() {
+        _estado.update { it.copy(dialogoPassword = false) }
+    }
+
+    fun cambiarPasswordNueva(texto: String) {
+        _estado.update { it.copy(passwordNueva = texto, errorPasswordNueva = null) }
+    }
+
+    fun guardarPasswordNueva() {
+        val actual = _estado.value
+        if (actual.enviandoAccion) return
+        errorPasswordNueva(actual.passwordNueva)?.let { error ->
+            _estado.update { it.copy(errorPasswordNueva = error) }
+            return
+        }
+        _estado.update { it.copy(enviandoAccion = true) }
+        viewModelScope.launch {
+            usuarioRepository.cambiarPassword(id, actual.passwordNueva).fold(
+                onSuccess = {
+                    _estado.update {
+                        it.copy(enviandoAccion = false, dialogoPassword = false, aviso = "Contraseña cambiada")
+                    }
+                },
+                // El error del backend se muestra dentro del diálogo, debajo del campo.
+                onFailure = { error ->
+                    _estado.update { it.copy(enviandoAccion = false, errorPasswordNueva = mensajeDeError(error)) }
+                }
+            )
+        }
+    }
+
+    // Desactiva si está activo y activa si está desactivado. La confirmación la pide la pantalla.
+    fun cambiarActivo() {
+        val actual = _estado.value
+        if (actual.enviandoAccion || actual.esYo) return
+        _estado.update { it.copy(enviandoAccion = true, errorEnvio = null) }
+        viewModelScope.launch {
+            val resultado = if (actual.activo) usuarioRepository.desactivar(id) else usuarioRepository.activar(id)
+            resultado.fold(
+                onSuccess = {
+                    _estado.update {
+                        it.copy(
+                            enviandoAccion = false,
+                            activo = !actual.activo,
+                            aviso = if (actual.activo) "Usuario desactivado" else "Usuario activado"
+                        )
+                    }
+                },
+                // Por ejemplo, si no hay conexión. «Debe quedar al menos un administrador activo» no puede
+                // salir aquí: quien desactiva es un administrador activo y no puede desactivarse a sí mismo.
+                onFailure = { error ->
+                    _estado.update { it.copy(enviandoAccion = false, errorEnvio = mensajeDeError(error)) }
+                }
+            )
+        }
+    }
+
+    // La pantalla ya ha mostrado el aviso: se borra para que no vuelva a salir (por ejemplo, al girar).
+    fun avisoMostrado() {
+        _estado.update { it.copy(aviso = null) }
     }
 
     companion object {
