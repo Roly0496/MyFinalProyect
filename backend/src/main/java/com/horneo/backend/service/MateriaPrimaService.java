@@ -10,6 +10,7 @@ import com.horneo.backend.entity.MateriaPrima;
 import com.horneo.backend.entity.Unidad;
 import com.horneo.backend.exception.RecursoNoEncontradoException;
 import com.horneo.backend.exception.ReglaNegocioException;
+import com.horneo.backend.repository.IngredienteRepository;
 import com.horneo.backend.repository.MateriaPrimaRepository;
 
 @Service
@@ -17,9 +18,12 @@ import com.horneo.backend.repository.MateriaPrimaRepository;
 public class MateriaPrimaService {
 
 	private final MateriaPrimaRepository materiaPrimaRepository;
+	private final IngredienteRepository ingredienteRepository;
 
-	public MateriaPrimaService(MateriaPrimaRepository materiaPrimaRepository) {
+	public MateriaPrimaService(MateriaPrimaRepository materiaPrimaRepository,
+			IngredienteRepository ingredienteRepository) {
 		this.materiaPrimaRepository = materiaPrimaRepository;
+		this.ingredienteRepository = ingredienteRepository;
 	}
 
 	public List<MateriaPrima> listarActivas() {
@@ -62,6 +66,16 @@ public class MateriaPrimaService {
 	@Transactional
 	public void desactivar(Long id) {
 		MateriaPrima materiaPrima = obtener(id);
+		// Si un producto activo la usa, la producción la seguiría gastando, pero ya no saldría en el
+		// almacén, así que nadie vería bajar su stock ni registraría entradas para reponerla.
+		List<String> productos = ingredienteRepository.findByMateriaPrimaIdAndProductoActivoTrue(id).stream()
+				.map(ingrediente -> ingrediente.getProducto().getNombre())
+				.sorted()
+				.toList();
+		if (!productos.isEmpty()) {
+			throw new ReglaNegocioException(materiaPrima.getNombre() + " se usa en la receta de "
+					+ String.join(", ", productos) + ": quítala de esas recetas antes de desactivarla");
+		}
 		materiaPrima.setActivo(false);
 	}
 }

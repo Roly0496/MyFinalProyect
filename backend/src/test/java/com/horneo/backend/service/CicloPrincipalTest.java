@@ -134,6 +134,24 @@ class CicloPrincipalTest {
 	}
 
 	@Test
+	void noSePuedeDesactivarUnaMateriaPrimaQueUsaUnaReceta() {
+		assertThatThrownBy(() -> materiaPrimaService.desactivar(harina.getId()))
+				.isInstanceOf(ReglaNegocioException.class)
+				.hasMessage("TEST Harina se usa en la receta de TEST Croissant: quítala de esas recetas antes de desactivarla");
+		assertThat(materiaPrimaService.obtener(harina.getId()).isActivo()).isTrue();
+	}
+
+	@Test
+	void seDesactivaSiNingunProductoActivoLaUsa() {
+		// Una receta de un producto desactivado no cuenta: ese producto ya no se puede producir.
+		productoService.desactivar(croissant.getId());
+
+		materiaPrimaService.desactivar(harina.getId());
+
+		assertThat(materiaPrimaService.obtener(harina.getId()).isActivo()).isFalse();
+	}
+
+	@Test
 	void loginConContraseñaCorrectaEIncorrecta() {
 		assertThat(usuarioService.autenticar("test_empleado", "contraseña123").getId()).isEqualTo(empleado.getId());
 

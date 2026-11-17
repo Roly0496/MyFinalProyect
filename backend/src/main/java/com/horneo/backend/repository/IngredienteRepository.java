@@ -17,4 +17,8 @@ public interface IngredienteRepository extends JpaRepository<Ingrediente, Long> 
 	Optional<Ingrediente> findConMateriaPrimaById(Long id);
 
 	boolean existsByProductoIdAndMateriaPrimaId(Long productoId, Long materiaPrimaId);
+
+	// Las líneas de receta de productos activos que usan una materia prima (con el producto, para su nombre).
+	@EntityGraph(attributePaths = "producto")
+	List<Ingrediente> findByMateriaPrimaIdAndProductoActivoTrue(Long materiaPrimaId);
 }
