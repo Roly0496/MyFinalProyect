@@ -1085,6 +1085,85 @@ Sirve como base para redactar la memoria.
 
 ## 17/11/2026
 
+### Menú de cuenta: plan
+- En cinco pasos, cada uno en su commit: capa de datos (y arreglo del 401), pantalla Cuenta con cerrar
+  sesión, cambiar la contraseña propia, gestión de usuarios (lista, formulario y acciones) y comprobar
+  la vista del empleado.
+- Cada botón u opción se añadió en el mismo commit que la pantalla a la que lleva, para que la app
+  nunca tuviera botones que no hacen nada.
+
+### Menú de cuenta: capa de datos
+- `UsuarioDtos.kt` con `UsuarioRespuesta` (sacada de `LoginDtos.kt`) y las peticiones de crear,
+  actualizar, cambiar mi contraseña y poner una contraseña nueva. Pruebas del JSON que se envía.
+- `HorneoApi`: los endpoints de usuarios. Los que responden 204 sin cuerpo devuelven `Unit` en
+  Retrofit.
+- `UsuarioRepository`, que devuelve `Result` como los demás. Quita los espacios de los extremos del
+  nombre y del nombre de usuario, pero no de la contraseña: un espacio puede formar parte de ella.
+
+### Problema: la app se quedaba atascada con el token caducado
+- **Problema:** cuando el token caducaba (o se desactivaba al usuario), todas las pantallas mostraban
+  un error y la única salida era cerrar sesión a mano.
+- **Causa:** la app no hacía nada con la respuesta 401. La sesión seguía guardada en DataStore con un
+  token que el backend ya no aceptaba.
+- **Solución:** en `AutenticacionInterceptor`, si una respuesta es 401, se borra la sesión.
+  `MainActivity` ya observaba la sesión, así que al borrarla aparece el login sin más código.
+  - Solo se borra si el token guardado sigue siendo el que se envió. Si no, una respuesta lenta de
+    una sesión anterior podría cerrar la sesión nueva recién iniciada.
+  - Aquí se aprovechó una decisión del 11/10: una contraseña actual incorrecta responde 409 y no
+    401. Si fuera 401, equivocarse al escribirla cerraría la sesión.
+- **Comprobado con un caso real:** nada más instalar el cambio, la app saltó al login al abrirse. Al
+  principio parecía un fallo, pero en logcat se veía `<-- 401 .../api/ventas`: el token guardado ya
+  había caducado, y el arreglo hizo justo lo que debía.
+
+### Menú de cuenta: pantalla Cuenta
+- Icono de cuenta (`BotonCuenta`) en la barra superior de las cuatro pestañas. Inicio, que aún es
+  provisional, gana su barra superior y pierde el botón de cerrar sesión.
+- Muestra el nombre y el rol, y las opciones «Cambiar contraseña», «Usuarios» (solo el administrador)
+  y «Cerrar sesión» en rojo, con un diálogo para confirmar.
+- **Problema repetido con los iconos:** los XML de Material Symbols traían otra vez
+  `android:tint="?attr/colorControlNormal"`, que no compila sin AppCompat. La expresión regular lo
+  quitó en tres iconos, pero no en `ic_logout`, porque ahí los atributos están en otro orden
+  (`autoMirrored` en la línea siguiente). Se quitó línea a línea y los cuatro se validaron con
+  `xmllint`. Lección: después de cada cambio automático, comprobar todos los archivos, no solo el
+  primero.
+
+### Menú de cuenta: cambiar la contraseña propia
+- Componente `CampoPassword` (con el botón del ojo para mostrarla), que ahora usan también el login
+  y el formulario de usuario.
+- Reglas en `ReglasPassword.kt` (7 pruebas): entre 8 y 72 caracteres (como el backend, por el límite
+  de BCrypt), repetir la nueva y que no sea igual a la actual.
+- Si la contraseña actual es incorrecta, se muestra el mensaje del backend debajo del campo.
+
+### Menú de cuenta: gestión de usuarios
+- Lista: activos primero y después por nombre sin distinguir mayúsculas. «(tú)» junto al propio
+  usuario. Los desactivados, atenuados y con la etiqueta «Desactivado».
+  - **Problema de coherencia:** al principio solo se cambió el color del texto de los desactivados,
+    mientras que los productos agotados de Nueva venta se atenúan con `alpha`. Se cambió a
+    `alpha(0.5f)` para que la app atenúe siempre de la misma manera.
+- Un solo formulario para crear y editar (`FormularioUsuarioRuta(id)`, con `-1` para «nuevo», como en
+  Registrar producción). Al editar no se puede cambiar el nombre de usuario (es con lo que se entra),
+  y la contraseña solo se pide al crear. El rol por defecto es Empleado, por prudencia.
+- Reglas en `ReglasUsuario.kt` (8 pruebas): campos obligatorios, máximos del backend (100 y 50) y
+  nombre de usuario sin espacios en medio.
+- Acciones sobre otro usuario: «Poner contraseña nueva» (diálogo), «Desactivar usuario» (en rojo y con
+  confirmación, porque deja al usuario sin poder entrar; sus ventas y movimientos se conservan) y
+  «Activar usuario» (sin confirmación, porque no hace daño).
+- Los avisos («Usuario desactivado») se borran después de mostrarse, para que no se repitan al girar
+  el móvil.
+- **Decisión:** el administrador no puede cambiarse su propio rol ni desactivarse a sí mismo desde la
+  app. Las dos cosas dejarían su sesión con unos permisos que ya no tiene, y el backend ya exige que
+  quede al menos un administrador activo. Su propio nombre sí puede cambiarlo, y se actualiza también en
+  la sesión para que Cuenta muestre el nuevo.
+
+### Menú de cuenta: pruebas
+- 73 pruebas unitarias en total.
+- Probado en el emulador: Cuenta y cerrar sesión, cambiar la contraseña (errores de la app, contraseña
+  actual incorrecta y cambio correcto), crear usuario (incluido el error de usuario repetido), editar,
+  la ficha propia con el rol bloqueado y sin acciones, poner contraseña nueva, desactivar y activar.
+- Vista del empleado comprobada entrando como empleado: no ve «Usuarios», el botón Ajuste ni el coste.
+  Esta prueba es la que descubrió el problema de la caja de la entrada siguiente.
+- Sin probar todavía: que la app vuelva sola al login si se desactiva al usuario con la sesión abierta.
+
 ### Cambio de permisos: el empleado también ve la caja
 - **Problema:** al probar la app como empleado, la lista de ventas mostraba el importe de cada venta,
   pero la tarjeta «Caja del día» estaba oculta. No tenía lógica: bastaba con sumar los importes para
@@ -1106,3 +1185,9 @@ Sirve como base para redactar la memoria.
   el resto de pantallas).
 - Los dos cambios tenían que ir juntos: si la app pidiera la caja como empleado con el backend antiguo,
   el 403 haría fallar la carga de toda la lista de ventas.
+
+### Pendiente
+- Probar el 401 con un usuario desactivado: entrar como empleado en el emulador, desactivarlo desde
+  Postman con el token del administrador y tocar cualquier pestaña.
+- Gestión del administrador: altas y edición de materias primas y productos, y edición de recetas.
+- Inicio definitivo.
