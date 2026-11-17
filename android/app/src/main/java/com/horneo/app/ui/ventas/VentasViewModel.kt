@@ -20,10 +20,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-class VentasViewModel(
-    private val esAdmin: Boolean,
-    private val ventaRepository: VentaRepository,
-) : ViewModel() {
+class VentasViewModel(private val ventaRepository: VentaRepository) : ViewModel() {
 
     private val _dia = MutableStateFlow(LocalDate.now())
     val dia: StateFlow<LocalDate> = _dia.asStateFlow()
@@ -31,7 +28,7 @@ class VentasViewModel(
     private val _ventas = MutableStateFlow<ListaUiState<VentaRespuesta>>(ListaUiState.Cargando)
     val ventas: StateFlow<ListaUiState<VentaRespuesta>> = _ventas.asStateFlow()
 
-    // Caja del día: solo para el administrador (para el empleado se queda en null).
+    // Caja del día: la ven el administrador y el empleado (null mientras se carga).
     private val _caja = MutableStateFlow<CajaRespuesta?>(null)
     val caja: StateFlow<CajaRespuesta?> = _caja.asStateFlow()
 
@@ -53,29 +50,27 @@ class VentasViewModel(
         carga?.cancel()
         carga = viewModelScope.launch {
             val dia = _dia.value
-            // La lista y la caja a la vez. La caja solo se pide si el usuario es administrador:
-            // a un empleado el backend le respondería 403.
+            // La lista y la caja a la vez.
             val ventas = async { ventaRepository.listarDelDia(dia) }
-            val caja = if (esAdmin) async { ventaRepository.caja(dia) } else null
+            val caja = async { ventaRepository.caja(dia) }
             val resultadoVentas = ventas.await()
-            val resultadoCaja = caja?.await()
+            val resultadoCaja = caja.await()
 
-            val error = resultadoVentas.exceptionOrNull() ?: resultadoCaja?.exceptionOrNull()
+            val error = resultadoVentas.exceptionOrNull() ?: resultadoCaja.exceptionOrNull()
             if (error != null) {
                 _ventas.value = ListaUiState.Error(mensajeDeError(error))
             } else {
-                _caja.value = resultadoCaja?.getOrThrow()
+                _caja.value = resultadoCaja.getOrThrow()
                 _ventas.value = ListaUiState.Listo(resultadoVentas.getOrThrow())
             }
         }
     }
 
     companion object {
-        // Como en el detalle de producto, la fábrica recibe el rol para decidir si se pide la caja.
-        fun factory(esAdmin: Boolean): ViewModelProvider.Factory = viewModelFactory {
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as HorneoApplication
-                VentasViewModel(esAdmin, app.container.ventaRepository)
+                VentasViewModel(app.container.ventaRepository)
             }
         }
     }

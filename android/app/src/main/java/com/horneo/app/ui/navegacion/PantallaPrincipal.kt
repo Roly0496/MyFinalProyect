@@ -182,7 +182,6 @@ fun PantallaPrincipal(sesion: Sesion, modifier: Modifier = Modifier) {
             navigation<VentasGrafo>(startDestination = VentasRuta) {
                 composable<VentasRuta> {
                     VentasScreen(
-                        esAdmin = sesion.rol == Rol.ADMIN,
                         onNuevaVenta = { navController.navigate(NuevaVentaRuta) },
                         onVenta = { venta -> navController.navigate(TicketRuta(venta.id)) },
                         onCuenta = abrirCuenta

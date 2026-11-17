@@ -18,7 +18,6 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.horneo.backend.config.AutenticacionInterceptor;
-import com.horneo.backend.config.SoloAdmin;
 import com.horneo.backend.dto.CajaRespuesta;
 import com.horneo.backend.dto.LineaVentaRespuesta;
 import com.horneo.backend.dto.RegistrarVentaPeticion;
@@ -66,7 +65,7 @@ public class VentaController {
 	}
 
 	@GetMapping("/caja")
-	@SoloAdmin
+	// Abierta también al empleado: es quien cobra y cierra la caja, y además ya ve el importe de cada venta.
 	public CajaRespuesta caja(
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha) {
 		LocalDate dia = fecha == null ? LocalDate.now() : fecha;

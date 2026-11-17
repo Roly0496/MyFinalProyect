@@ -294,7 +294,7 @@ Sirve como base para redactar la memoria.
   | Registrar entradas y mermas | Sí | Sí |
   | Ajustar el stock tras un recuento | Sí | No |
   | Producir, vender, ver producciones y tickets | Sí | Sí |
-  | Caja del día | Sí | No |
+  | Caja del día | Sí | No (abierta al empleado el 17/11/2026) |
 
   - El empleado puede registrar entradas y mermas porque cada movimiento guarda quién lo hizo y
     no se puede borrar. Los ajustes quedan para el administrador: mal usados podrían ocultar
@@ -521,7 +521,7 @@ Sirve como base para redactar la memoria.
   ficha de cada materia prima o producto, que es donde el usuario está mirando el stock.
 - Un icono de cuenta en la barra superior lleva a cambiar la contraseña, cerrar sesión y, solo para el
   administrador, la gestión de usuarios.
-- Las opciones de administrador (botón de añadir, ajuste, editar, coste, caja, usuarios) se
+- Las opciones de administrador (botón de añadir, ajuste, editar, coste, caja (hasta el 17/11/2026), usuarios) se
   **ocultan** al empleado en lugar de mostrarse desactivadas, porque un botón que no se puede pulsar
   confunde. La API sigue rechazando esas peticiones con 403, así que la seguridad no depende de la app.
 
@@ -1082,3 +1082,27 @@ Sirve como base para redactar la memoria.
 - Gestión del administrador: altas y edición de materias primas y productos, y edición de recetas.
 - Inicio definitivo.
 - Menú de cuenta (contraseña, cerrar sesión, usuarios para el administrador).
+
+## 17/11/2026
+
+### Cambio de permisos: el empleado también ve la caja
+- **Problema:** al probar la app como empleado, la lista de ventas mostraba el importe de cada venta,
+  pero la tarjeta «Caja del día» estaba oculta. No tenía lógica: bastaba con sumar los importes para
+  saber el total. Ocultar un dato que se puede deducir de lo que ya se muestra no protege nada.
+- **Causa:** al decidir los permisos (10/10/2026) la caja se trató como "información del negocio",
+  sin tener en cuenta que la lista de ventas ya enseña los importes al empleado.
+- **Solución:** la caja pasa a estar abierta a los dos roles.
+  - Es el empleado quien cobra y cierra la caja al final del día: necesita saber cuánto debería
+    haber en el cajón.
+  - Lo que de verdad es información del negocio es el **coste** (con él se sabe cuánto se gana con
+    cada producto), y ese sigue siendo solo para el administrador.
+  - El criterio queda así: el empleado ve todo lo que necesita para trabajar (stock, producción,
+    ventas y caja); el administrador además ve el coste y puede corregir y gestionar (ajustes,
+    edición, usuarios).
+- Backend: se quitó `@SoloAdmin` de `GET /api/ventas/caja`. Es el cambio importante, porque los
+  permisos los decide el backend, no la app.
+- Android: `VentasViewModel` pide siempre la caja, así que ya no necesita el rol. Se quitaron el
+  parámetro `esAdmin` de `VentasScreen` y la fábrica con parámetro (ahora es un `Factory` fijo, como en
+  el resto de pantallas).
+- Los dos cambios tenían que ir juntos: si la app pidiera la caja como empleado con el backend antiguo,
+  el 403 haría fallar la carga de toda la lista de ventas.

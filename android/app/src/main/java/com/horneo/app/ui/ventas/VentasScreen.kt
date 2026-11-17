@@ -34,16 +34,15 @@ import com.horneo.app.ui.componentes.SelectorDia
 import com.horneo.app.ui.formatearHora
 import com.horneo.app.ui.formatearPrecio
 
-// Pestaña Ventas: las ventas de un día, la caja (solo administrador) y el botón para vender.
+// Pestaña Ventas: las ventas de un día, la caja y el botón para vender.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VentasScreen(
-    esAdmin: Boolean,
     onNuevaVenta: () -> Unit,
     onVenta: (VentaRespuesta) -> Unit,
     onCuenta: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: VentasViewModel = viewModel(factory = VentasViewModel.factory(esAdmin)),
+    viewModel: VentasViewModel = viewModel(factory = VentasViewModel.Factory),
 ) {
     val dia by viewModel.dia.collectAsStateWithLifecycle()
     val ventas by viewModel.ventas.collectAsStateWithLifecycle()
