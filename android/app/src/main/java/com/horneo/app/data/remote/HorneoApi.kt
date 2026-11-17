@@ -53,6 +53,20 @@ interface HorneoApi {
     @GET("api/materias-primas/{id}/movimientos")
     suspend fun movimientosDeMateriaPrima(@Path("id") id: Long): List<MovimientoRespuesta>
 
+    // Gestión de materias primas: solo administrador (a un empleado el backend le responde 403).
+    @POST("api/materias-primas")
+    suspend fun crearMateriaPrima(@Body peticion: CrearMateriaPrimaPeticion): MateriaPrimaRespuesta
+
+    @PUT("api/materias-primas/{id}")
+    suspend fun actualizarMateriaPrima(
+        @Path("id") id: Long,
+        @Body peticion: ActualizarMateriaPrimaPeticion,
+    ): MateriaPrimaRespuesta
+
+    // Borrado lógico: responde 204 sin cuerpo. 409 si la usa la receta de un producto activo.
+    @DELETE("api/materias-primas/{id}")
+    suspend fun desactivarMateriaPrima(@Path("id") id: Long)
+
     @GET("api/productos")
     suspend fun productos(): List<ProductoRespuesta>
 
@@ -68,6 +82,32 @@ interface HorneoApi {
 
     @GET("api/productos/{id}/movimientos")
     suspend fun movimientosDeProducto(@Path("id") id: Long): List<MovimientoRespuesta>
+
+    // Gestión de productos y recetas: solo administrador.
+    @POST("api/productos")
+    suspend fun crearProducto(@Body peticion: CrearProductoPeticion): ProductoRespuesta
+
+    @PUT("api/productos/{id}")
+    suspend fun actualizarProducto(@Path("id") id: Long, @Body peticion: ActualizarProductoPeticion): ProductoRespuesta
+
+    @DELETE("api/productos/{id}")
+    suspend fun desactivarProducto(@Path("id") id: Long)
+
+    @POST("api/productos/{id}/receta")
+    suspend fun agregarIngrediente(
+        @Path("id") productoId: Long,
+        @Body peticion: AgregarIngredientePeticion,
+    ): IngredienteRespuesta
+
+    @PUT("api/productos/{id}/receta/{ingredienteId}")
+    suspend fun cambiarCantidadIngrediente(
+        @Path("id") productoId: Long,
+        @Path("ingredienteId") ingredienteId: Long,
+        @Body peticion: CambiarCantidadPeticion,
+    ): IngredienteRespuesta
+
+    @DELETE("api/productos/{id}/receta/{ingredienteId}")
+    suspend fun quitarIngrediente(@Path("id") productoId: Long, @Path("ingredienteId") ingredienteId: Long)
 
     // Movimientos de materias primas. Los tres devuelven el movimiento creado (201 Created).
     @POST("api/movimientos/entradas/materias-primas")

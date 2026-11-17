@@ -4,6 +4,7 @@ import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.math.BigDecimal
 
 class ProductoDtosTest {
 
@@ -56,5 +57,24 @@ class ProductoDtosTest {
         val coste = json.decodeFromString<CosteRespuesta>("""{"productoId":1,"coste":0.32}""")
 
         assertEquals("0.32", coste.coste.toPlainString())
+    }
+
+    @Test
+    fun escribeElAltaDeUnElaboradoConPrecioDeCompraNull() {
+        val peticion = CrearProductoPeticion("Croissant", TipoProducto.ELABORADO, BigDecimal("1.20"), null)
+
+        // El null se envía tal cual: el backend rechaza un precio de compra en un elaborado
+        assertEquals(
+            """{"nombre":"Croissant","tipo":"ELABORADO","precioVenta":1.20,"precioCompra":null}""",
+            json.encodeToString(peticion)
+        )
+    }
+
+    @Test
+    fun escribeElIngredienteConDecimales() {
+        val peticion = AgregarIngredientePeticion(3, BigDecimal("0.1"))
+
+        // Una receta puede usar 0,1 huevos: la cantidad no se redondea
+        assertEquals("""{"materiaPrimaId":3,"cantidad":0.1}""", json.encodeToString(peticion))
     }
 }

@@ -43,3 +43,34 @@ data class CosteRespuesta(
     val productoId: Long,
     @Serializable(with = BigDecimalSerializer::class) val coste: BigDecimal,
 )
+
+// Cuerpo de POST /api/productos (solo administrador). precioCompra: obligatorio en los de reventa y
+// null en los elaborados (su coste sale de la receta). El stock empieza en 0, como en las materias primas.
+@Serializable
+data class CrearProductoPeticion(
+    val nombre: String,
+    val tipo: TipoProducto,
+    @Serializable(with = BigDecimalSerializer::class) val precioVenta: BigDecimal,
+    @Serializable(with = BigDecimalSerializer::class) val precioCompra: BigDecimal?,
+)
+
+// Cuerpo de PUT /api/productos/{id}. Sin el tipo: no se puede cambiar después de crear el producto.
+@Serializable
+data class ActualizarProductoPeticion(
+    val nombre: String,
+    @Serializable(with = BigDecimalSerializer::class) val precioVenta: BigDecimal,
+    @Serializable(with = BigDecimalSerializer::class) val precioCompra: BigDecimal?,
+)
+
+// Cuerpo de POST /api/productos/{id}/receta: añadir una materia prima a la receta (cantidad por unidad).
+@Serializable
+data class AgregarIngredientePeticion(
+    val materiaPrimaId: Long,
+    @Serializable(with = BigDecimalSerializer::class) val cantidad: BigDecimal,
+)
+
+// Cuerpo de PUT /api/productos/{id}/receta/{ingredienteId}: solo se cambia la cantidad.
+@Serializable
+data class CambiarCantidadPeticion(
+    @Serializable(with = BigDecimalSerializer::class) val cantidad: BigDecimal,
+)

@@ -60,4 +60,15 @@ class MateriaPrimaDtosTest {
     fun escribeElNumeroSinComillas() {
         assertEquals("12.50", json.encodeToString(BigDecimalSerializer, BigDecimal("12.50")))
     }
+
+    @Test
+    fun escribeElAltaConLaUnidadComoTextoYSinStock() {
+        val peticion = CrearMateriaPrimaPeticion("Harina", Unidad.GRAMO, BigDecimal("5000"), BigDecimal("0.0008"))
+
+        // La unidad viaja como el nombre del enum de Java; el stock no se envía (empieza en 0)
+        assertEquals(
+            """{"nombre":"Harina","unidad":"GRAMO","stockMinimo":5000,"precioUnitario":0.0008}""",
+            json.encodeToString(peticion)
+        )
+    }
 }
