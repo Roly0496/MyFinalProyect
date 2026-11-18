@@ -5,10 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -26,11 +23,11 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.horneo.app.R
-import com.horneo.app.data.remote.CajaRespuesta
 import com.horneo.app.data.remote.VentaRespuesta
 import com.horneo.app.ui.componentes.BotonCuenta
 import com.horneo.app.ui.componentes.ContenidoLista
 import com.horneo.app.ui.componentes.SelectorDia
+import com.horneo.app.ui.componentes.TarjetaCaja
 import com.horneo.app.ui.formatearHora
 import com.horneo.app.ui.formatearPrecio
 
@@ -77,29 +74,6 @@ fun VentasScreen(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(16.dp)
-            )
-        }
-    }
-}
-
-// Caja del día, como en el boceto de Inicio: el total en grande y el número de ventas.
-@Composable
-private fun TarjetaCaja(caja: CajaRespuesta, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
-    ) {
-        Column(Modifier.padding(16.dp)) {
-            Text(
-                "Caja del día",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(formatearPrecio(caja.total), style = MaterialTheme.typography.headlineMedium)
-            Text(
-                if (caja.numeroVentas == 1) "1 venta" else "${caja.numeroVentas} ventas",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
