@@ -52,6 +52,7 @@ fun DetalleProductoScreen(
     onVolver: () -> Unit,
     onMovimiento: (TipoFormularioMovimiento) -> Unit,
     onProducir: () -> Unit,
+    onEditar: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: DetalleProductoViewModel = viewModel(factory = DetalleProductoViewModel.factory(esAdmin)),
 ) {
@@ -69,6 +70,14 @@ fun DetalleProductoScreen(
             navigationIcon = {
                 IconButton(onClick = onVolver) {
                     Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Volver")
+                }
+            },
+            actions = {
+                // Editar es solo para el administrador, como en el detalle de materia prima.
+                if (esAdmin) {
+                    IconButton(onClick = onEditar) {
+                        Icon(painterResource(R.drawable.ic_edit), contentDescription = "Editar")
+                    }
                 }
             }
         )
@@ -128,17 +137,13 @@ fun DetalleProductoScreen(
 
 @Composable
 private fun TarjetaProducto(producto: ProductoRespuesta, coste: BigDecimal?, modifier: Modifier = Modifier) {
-    val tipo = when (producto.tipo) {
-        TipoProducto.ELABORADO -> "Elaborado"
-        TipoProducto.REVENTA -> "Reventa"
-    }
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(tipo, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(producto.tipo.texto, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("Stock", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Row(

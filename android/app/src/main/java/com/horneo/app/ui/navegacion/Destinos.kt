@@ -44,6 +44,12 @@ data class FormularioMateriaPrimaRuta(val id: Long = NUEVA_MATERIA_PRIMA)
 
 const val NUEVA_MATERIA_PRIMA = -1L
 
+// Alta y edición de un producto (solo administrador), igual que la de materias primas.
+@Serializable
+data class FormularioProductoRuta(val id: Long = NUEVO_PRODUCTO)
+
+const val NUEVO_PRODUCTO = -1L
+
 // Producción también es un subgrafo: la lista del día y el formulario para registrar.
 @Serializable
 data object ProduccionGrafo

@@ -28,6 +28,7 @@ import com.horneo.app.ui.almacen.DetalleProductoScreen
 import com.horneo.app.ui.almacen.ElementoMovimiento
 import com.horneo.app.ui.almacen.FormularioMateriaPrimaScreen
 import com.horneo.app.ui.almacen.FormularioMovimientoScreen
+import com.horneo.app.ui.almacen.FormularioProductoScreen
 import com.horneo.app.ui.cuenta.CambiarPasswordScreen
 import com.horneo.app.ui.cuenta.CuentaScreen
 import com.horneo.app.ui.inicio.InicioScreen
@@ -126,7 +127,8 @@ fun PantallaPrincipal(sesion: Sesion, modifier: Modifier = Modifier) {
                         },
                         onCuenta = abrirCuenta,
                         esAdmin = sesion.rol == Rol.ADMIN,
-                        onNuevaMateriaPrima = { navController.navigate(FormularioMateriaPrimaRuta()) }
+                        onNuevaMateriaPrima = { navController.navigate(FormularioMateriaPrimaRuta()) },
+                        onNuevoProducto = { navController.navigate(FormularioProductoRuta()) }
                     )
                 }
                 composable<DetalleMateriaPrimaRuta> { entrada ->
@@ -155,7 +157,26 @@ fun PantallaPrincipal(sesion: Sesion, modifier: Modifier = Modifier) {
                                 FormularioMovimientoRuta(ruta.id, ruta.nombre, tipo, ElementoMovimiento.PRODUCTO)
                             )
                         },
-                        onProducir = { navController.navigate(RegistrarProduccionRuta(ruta.id)) }
+                        onProducir = { navController.navigate(RegistrarProduccionRuta(ruta.id)) },
+                        onEditar = { navController.navigate(FormularioProductoRuta(ruta.id)) }
+                    )
+                }
+                composable<FormularioProductoRuta> { entrada ->
+                    val esNuevo = entrada.toRoute<FormularioProductoRuta>().id == NUEVO_PRODUCTO
+                    FormularioProductoScreen(
+                        onCerrar = { navController.popBackStack() },
+                        // Igual que en materias primas. Al crear un elaborado, su detalle muestra que aún no
+                        // tiene receta, que es lo siguiente que hay que hacer para poder producirlo.
+                        onGuardado = { producto ->
+                            navController.navigate(DetalleProductoRuta(producto.id, producto.nombre)) {
+                                if (esNuevo) {
+                                    popUpTo<FormularioProductoRuta> { inclusive = true }
+                                } else {
+                                    popUpTo<DetalleProductoRuta> { inclusive = true }
+                                }
+                            }
+                        },
+                        onDesactivado = { navController.popBackStack(AlmacenRuta, inclusive = false) }
                     )
                 }
                 composable<FormularioMateriaPrimaRuta> { entrada ->

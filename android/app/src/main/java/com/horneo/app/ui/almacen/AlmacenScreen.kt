@@ -30,7 +30,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.horneo.app.R
 import com.horneo.app.data.remote.MateriaPrimaRespuesta
 import com.horneo.app.data.remote.ProductoRespuesta
-import com.horneo.app.data.remote.TipoProducto
 import com.horneo.app.ui.componentes.BotonCuenta
 import com.horneo.app.ui.componentes.ContenidoLista
 import com.horneo.app.ui.componentes.EtiquetaAviso
@@ -47,9 +46,10 @@ fun AlmacenScreen(
     onMateriaPrimaClick: (MateriaPrimaRespuesta) -> Unit,
     onProductoClick: (ProductoRespuesta) -> Unit,
     onCuenta: () -> Unit,
-    // Solo el administrador ve el botón «Nueva materia prima».
+    // Solo el administrador ve el botón para añadir (materia prima o producto, según la pestaña).
     esAdmin: Boolean,
     onNuevaMateriaPrima: () -> Unit,
+    onNuevoProducto: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: AlmacenViewModel = viewModel(factory = AlmacenViewModel.Factory)
 ) {
@@ -95,16 +95,18 @@ fun AlmacenScreen(
                     estado = productos,
                     textoVacio = "Todavía no hay productos",
                     onReintentar = viewModel::cargarProductos,
-                    clave = { it.id }
+                    clave = { it.id },
+                    margenInferior = margenInferior,
                 ) { producto -> FilaProducto(producto, onClick = { onProductoClick(producto) }) }
             }
 
-            // De momento solo en la pestaña de materias primas: el de productos llega con su formulario.
-            if (esAdmin && pestanaElegida == 0) {
+            // Un solo botón que crea lo que se está viendo: materia prima o producto.
+            if (esAdmin) {
+                val esMateriaPrima = pestanaElegida == 0
                 ExtendedFloatingActionButton(
-                    onClick = onNuevaMateriaPrima,
+                    onClick = if (esMateriaPrima) onNuevaMateriaPrima else onNuevoProducto,
                     icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
-                    text = { Text("Nueva materia prima") },
+                    text = { Text(if (esMateriaPrima) "Nueva materia prima" else "Nuevo producto") },
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(16.dp)
@@ -139,14 +141,10 @@ private fun FilaMateriaPrima(materiaPrima: MateriaPrimaRespuesta, onClick: () ->
 // El precio de compra no se muestra aquí; el coste irá en el detalle del producto, solo para el admin.
 @Composable
 private fun FilaProducto(producto: ProductoRespuesta, onClick: () -> Unit) {
-    val tipo = when (producto.tipo) {
-        TipoProducto.ELABORADO -> "Elaborado"
-        TipoProducto.REVENTA -> "Reventa"
-    }
     ListItem(
         modifier = Modifier.clickable(onClickLabel = "Ver detalle", onClick = onClick),
         headlineContent = { Text(producto.nombre) },
-        supportingContent = { Text("$tipo · ${formatearPrecio(producto.precioVenta)}") },
+        supportingContent = { Text("${producto.tipo.texto} · ${formatearPrecio(producto.precioVenta)}") },
         trailingContent = {
             Column(horizontalAlignment = Alignment.End) {
                 Text("${producto.stockActual} ud", style = MaterialTheme.typography.titleMedium)
