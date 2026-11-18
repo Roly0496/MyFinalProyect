@@ -63,6 +63,12 @@ class FormatoTest {
     }
 
     @Test
+    fun laFechaLargaLlevaElDiaDeLaSemanaYElMes() {
+        assertEquals("Miércoles, 18 de noviembre", formatearFechaLarga(LocalDate.of(2026, 11, 18)))
+        assertEquals("Domingo, 1 de marzo", formatearFechaLarga(LocalDate.of(2026, 3, 1)))
+    }
+
+    @Test
     fun laHoraSeMuestraSinSegundos() {
         assertEquals("07:40", formatearHora(LocalDateTime.of(2026, 11, 9, 7, 40, 59)))
     }

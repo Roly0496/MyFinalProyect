@@ -68,3 +68,14 @@ fun formatearDia(dia: LocalDate, hoy: LocalDate): String {
         }
     }
 }
+
+// Nombres completos, también escritos a mano por lo mismo que los cortos.
+private val MESES_LARGOS = listOf(
+    "enero", "febrero", "marzo", "abril", "mayo", "junio",
+    "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+)
+private val DIAS_SEMANA_LARGOS = listOf("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo")
+
+// Fecha del día en Inicio: "Miércoles, 18 de noviembre". Sin año: siempre es la de hoy.
+fun formatearFechaLarga(dia: LocalDate): String =
+    "${DIAS_SEMANA_LARGOS[dia.dayOfWeek.value - 1]}, ${dia.dayOfMonth} de ${MESES_LARGOS[dia.monthValue - 1]}"

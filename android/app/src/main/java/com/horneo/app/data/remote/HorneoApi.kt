@@ -13,9 +13,6 @@ interface HorneoApi {
     @POST("api/login")
     suspend fun login(@Body peticion: LoginPeticion): LoginRespuesta
 
-    @GET("api/usuarios/yo")
-    suspend fun yo(): UsuarioRespuesta
-
     // El backend responde 204 No Content (sin cuerpo): por eso la función devuelve Unit.
     @PUT("api/usuarios/yo/password")
     suspend fun cambiarMiPassword(@Body peticion: CambiarMiPasswordPeticion)
