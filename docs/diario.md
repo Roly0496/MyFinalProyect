@@ -1288,9 +1288,64 @@ Sirve como base para redactar la memoria.
   almacén.
 - Reactivar materias primas y productos desactivados.
 
+### Inicio definitivo: plan
+- En cuatro pasos: datos (reglas y `ViewModel`), pantalla, navegación, y pruebas con este diario. No
+  hizo falta tocar el backend: las materias primas (campo `bajoMinimo`), la producción del día y la
+  caja ya existían.
+- Se quitó el botón provisional «Comprobar conexión», y con él `comprobarSesion` de `AuthRepository`
+  y `yo()` de `HorneoApi`, que solo usaba ese botón (el endpoint sigue en el backend).
+- **Cambio respecto al boceto:** además de las materias primas bajo mínimo, los avisos incluyen los
+  productos agotados. Para el mostrador es tan importante saber que no queda ensaimada (hay que
+  hornear o comprar) como que falta harina, y son datos que la app ya tenía.
+
+### Inicio definitivo: datos
+- Reglas en `ReglasInicio.kt` (5 pruebas):
+  - `resumirProduccion`: agrupa las producciones del día por producto (`groupBy` y `sumOf`). Tres
+    hornadas de 24 croissants salen como una línea de 72. Primero lo más producido.
+  - `materiasBajoMinimo`: de la más urgente a la menos, según el stock en proporción a su mínimo
+    (un 10 % del mínimo va antes que un 90 %). Ordenadas por nombre, la más grave podía quedar la
+    última.
+  - `productosAgotados`: stock 0, por nombre.
+- `formatearFechaLarga` («Miércoles, 18 de noviembre») con los nombres escritos a mano, como en
+  `formatearDia`, para que no dependa de la versión de Java. Se comprobó aparte qué día de la semana
+  eran las fechas de la prueba, para no escribir una prueba con una fecha equivocada.
+- `InicioViewModel` pide las cuatro cosas a la vez (materias primas, productos, producción y caja de
+  hoy). «Hoy» se calcula en cada carga, por si la app sigue abierta al pasar la medianoche.
+
+### Inicio definitivo: pantalla
+- Saludo y fecha, avisos, producción de hoy y caja. Cada sección tiene su mensaje cuando está vacía;
+  el de los avisos, en positivo («Todo en orden: no falta nada en el almacén»).
+- La tarjeta de la caja se movió de `VentasScreen` a `componentes/TarjetaCaja.kt`: la usan Ventas e
+  Inicio y así no hay dos copias.
+- **Problema evitado: claves repetidas en la lista.** En una `LazyColumn` cada fila necesita una clave
+  única, y una materia prima y un producto pueden tener el mismo id. Mezclados en los avisos, la app
+  fallaría. Solución: claves con prefijo (`"materia-3"`, `"producto-3"`).
+
+### Inicio definitivo: navegación
+- **Decisión:** los atajos cambian a la pestaña de la pantalla que abren, en lugar de abrirla encima
+  de Inicio. Si «Nueva venta» se abriera encima de Inicio, la barra inferior marcaría Ventas (la
+  pantalla pertenece a ese grupo) pero Atrás llevaría a Inicio. Con el cambio de pestaña, la barra
+  marca siempre dónde se está y Atrás lleva a la lista de esa pestaña.
+- Función `abrirEnPestana` en `PantallaPrincipal`: navega a la pestaña con las mismas opciones que la
+  barra inferior y, si hace falta, abre encima una de sus pantallas. A diferencia de la barra, no usa
+  `restoreState`: si en Ventas se había dejado un ticket abierto, el atajo «Nueva venta» se abriría
+  encima de él. Así el atajo abre siempre lo que dice.
+- Desde Inicio se llega a todo: «Nueva venta» y «Producir», el detalle de cada aviso (para registrar
+  la entrada), la pestaña Producción desde el resumen y la pestaña Ventas desde la caja.
+- Los atajos van fijos abajo, fuera de la lista, para que sigan a la vista aunque haya muchos avisos.
+  «Nueva venta», relleno; «Producir», tonal: en el mostrador vender es lo más frecuente.
+
+### Inicio definitivo: pruebas
+- 100 pruebas unitarias en Android, todas correctas.
+- Probado en el emulador: saludo y fecha, avisos (bajo mínimo y agotados), producción sumada por
+  producto, caja actualizada al volver de vender, los dos atajos con la pestaña correcta en la barra,
+  el atajo con un ticket abierto en Ventas, los accesos desde avisos, producción y caja, y la vista del
+  empleado.
+- Con esto la app tiene todas las funciones previstas.
+
 ### Pendiente
 - Probar el 401 con un usuario desactivado: entrar como empleado en el emulador, desactivarlo desde
   Postman con el token del administrador y tocar cualquier pestaña.
-- Inicio definitivo.
 - Decidir si se hace el despliegue con Docker Compose o solo se comparan opciones en la memoria.
+- Repaso general de la app como administrador y como empleado.
 - Memoria y presentación.
