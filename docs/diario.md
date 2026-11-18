@@ -1343,9 +1343,36 @@ Sirve como base para redactar la memoria.
   empleado.
 - Con esto la app tiene todas las funciones previstas.
 
+### Prueba del 401 con un usuario desactivado
+- Con carmen dentro de la app en el emulador, se desactivó desde Postman con el token del
+  administrador (`DELETE /api/usuarios/{id}`, respuesta 204). Al tocar una pestaña, la app volvió sola
+  al login: el arreglo del 401 del menú de cuenta funciona también en este caso, no solo con el token
+  caducado.
+
+### Problema: el login se quedaba «cargando» después de cerrar sesión
+- **Problema:** al volver al login (por el 401 o al cerrar sesión desde Cuenta), el botón «Entrar»
+  salía con la animación de carga y no se podía pulsar. Solo se arreglaba reiniciando la app. No se
+  había visto en las pruebas anteriores del menú de cuenta.
+- **Causa:** al entrar, `LoginViewModel` pone `cargando = true` y, si el login sale bien, no lo vuelve
+  a quitar, porque `MainActivity` cambia de pantalla en cuanto hay sesión. El problema es cuánto vive
+  ese `ViewModel`: el login no está dentro de la navegación (`NavHost`), sino directamente en
+  `MainActivity`, así que su `ViewModel` pertenece a la Activity y sigue vivo aunque el login
+  desaparezca. Al volver a mostrarse, era el mismo `ViewModel`, todavía «cargando».
+- **Consecuencia más seria:** por lo mismo, el login conservaba el usuario y la contraseña de la
+  persona anterior. En una tienda con un solo móvil, el siguiente empleado los encontraría escritos
+  (y con el botón del ojo podría ver la contraseña).
+- **Solución:** cuando el login sale bien, el formulario vuelve a su estado inicial
+  (`_estado.value = LoginUiState()`): sin usuario, sin contraseña y sin `cargando`.
+- **Confusión durante la prueba:** la primera prueba del arreglo pareció fallar. La app instalada en el
+  emulador era la anterior (según `adb shell dumpsys package`, instalada el día antes). Al instalar la
+  versión actual con `./gradlew installDebug`, el login salió vacío. Lección: antes de dar un arreglo
+  por fallido, comprobar que lo que se prueba es la versión nueva.
+- Las pruebas unitarias no podían encontrar este fallo, porque depende de cuánto vive el `ViewModel`
+  dentro de la app real. Lo encontró una prueba manual.
+- Probado en el emulador: después de cerrar sesión desde Cuenta, el login sale vacío y se puede entrar
+  con otro usuario sin reiniciar.
+
 ### Pendiente
-- Probar el 401 con un usuario desactivado: entrar como empleado en el emulador, desactivarlo desde
-  Postman con el token del administrador y tocar cualquier pestaña.
 - Decidir si se hace el despliegue con Docker Compose o solo se comparan opciones en la memoria.
 - Repaso general de la app como administrador y como empleado.
 - Memoria y presentación.

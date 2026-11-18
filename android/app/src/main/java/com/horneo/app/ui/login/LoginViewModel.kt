@@ -43,6 +43,11 @@ class LoginViewModel(private val authRepository: AuthRepository) : ViewModel() {
         _estado.update { it.copy(cargando = true, error = null) }
         viewModelScope.launch {
             authRepository.login(actual.username, actual.password)
+                // Este ViewModel vive tanto como la Activity (el login no está dentro de la navegación),
+                // así que sigue ahí cuando se cierra la sesión y el login vuelve a aparecer. Por eso, al
+                // entrar, el formulario se deja vacío: si no, el login siguiente saldría «cargando» para
+                // siempre y con el usuario y la contraseña de la persona anterior.
+                .onSuccess { _estado.value = LoginUiState() }
                 .onFailure { error -> _estado.update { it.copy(cargando = false, error = mensajeDeError(error)) } }
         }
     }
