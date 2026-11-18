@@ -52,6 +52,18 @@ fun PantallaPrincipal(sesion: Sesion, modifier: Modifier = Modifier) {
     // launchSingleTop: si ya se está en Cuenta, no se abre otra encima.
     val abrirCuenta = { navController.navigate(CuentaRuta) { launchSingleTop = true } }
 
+    // Para los atajos de Inicio: cambia a la pestaña como si se tocara en la barra inferior y, si hace
+    // falta, abre encima una de sus pantallas. Así la barra marca siempre la pestaña en la que se está
+    // y el botón Atrás lleva a la lista de esa pestaña. No restaura el estado guardado de la pestaña
+    // (restoreState), para que el atajo abra siempre lo que dice y no lo que se dejó abierto allí.
+    fun abrirEnPestana(pestana: Any, destino: Any? = null) {
+        navController.navigate(pestana) {
+            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+        }
+        if (destino != null) navController.navigate(destino)
+    }
+
     Scaffold(
         modifier = modifier,
         bottomBar = {
@@ -87,7 +99,22 @@ fun PantallaPrincipal(sesion: Sesion, modifier: Modifier = Modifier) {
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding)
         ) {
-            composable<InicioRuta> { InicioScreen(sesion, onCuenta = abrirCuenta) }
+            composable<InicioRuta> {
+                InicioScreen(
+                    sesion = sesion,
+                    onCuenta = abrirCuenta,
+                    onNuevaVenta = { abrirEnPestana(VentasGrafo, NuevaVentaRuta) },
+                    onRegistrarProduccion = { abrirEnPestana(ProduccionGrafo, RegistrarProduccionRuta()) },
+                    onMateriaPrima = { materiaPrima ->
+                        abrirEnPestana(AlmacenGrafo, DetalleMateriaPrimaRuta(materiaPrima.id, materiaPrima.nombre))
+                    },
+                    onProducto = { producto ->
+                        abrirEnPestana(AlmacenGrafo, DetalleProductoRuta(producto.id, producto.nombre))
+                    },
+                    onVerProduccion = { abrirEnPestana(ProduccionGrafo) },
+                    onVerVentas = { abrirEnPestana(VentasGrafo) }
+                )
+            }
             composable<CuentaRuta> {
                 CuentaScreen(
                     sesion = sesion,
