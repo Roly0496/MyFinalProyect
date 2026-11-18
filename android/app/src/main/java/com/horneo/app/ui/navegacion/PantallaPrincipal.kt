@@ -26,6 +26,7 @@ import com.horneo.app.ui.almacen.AlmacenScreen
 import com.horneo.app.ui.almacen.DetalleMateriaPrimaScreen
 import com.horneo.app.ui.almacen.DetalleProductoScreen
 import com.horneo.app.ui.almacen.ElementoMovimiento
+import com.horneo.app.ui.almacen.FormularioIngredienteScreen
 import com.horneo.app.ui.almacen.FormularioMateriaPrimaScreen
 import com.horneo.app.ui.almacen.FormularioMovimientoScreen
 import com.horneo.app.ui.almacen.FormularioProductoScreen
@@ -158,7 +159,22 @@ fun PantallaPrincipal(sesion: Sesion, modifier: Modifier = Modifier) {
                             )
                         },
                         onProducir = { navController.navigate(RegistrarProduccionRuta(ruta.id)) },
-                        onEditar = { navController.navigate(FormularioProductoRuta(ruta.id)) }
+                        onEditar = { navController.navigate(FormularioProductoRuta(ruta.id)) },
+                        onAnadirIngrediente = {
+                            navController.navigate(FormularioIngredienteRuta(ruta.id, ruta.nombre))
+                        },
+                        onIngrediente = { ingrediente ->
+                            navController.navigate(FormularioIngredienteRuta(ruta.id, ruta.nombre, ingrediente.id))
+                        }
+                    )
+                }
+                composable<FormularioIngredienteRuta> { entrada ->
+                    val ruta = entrada.toRoute<FormularioIngredienteRuta>()
+                    FormularioIngredienteScreen(
+                        productoNombre = ruta.productoNombre,
+                        onCerrar = { navController.popBackStack() },
+                        // Vuelve al detalle, que se recarga al verse: receta, coste y margen al día.
+                        onTerminado = { navController.popBackStack() }
                     )
                 }
                 composable<FormularioProductoRuta> { entrada ->

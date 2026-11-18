@@ -50,6 +50,17 @@ data class FormularioProductoRuta(val id: Long = NUEVO_PRODUCTO)
 
 const val NUEVO_PRODUCTO = -1L
 
+// Añadir un ingrediente a la receta (ingredienteId = NUEVO_INGREDIENTE) o cambiar uno que ya está.
+// Lleva el nombre del producto para el título, como el formulario de movimientos.
+@Serializable
+data class FormularioIngredienteRuta(
+    val productoId: Long,
+    val productoNombre: String,
+    val ingredienteId: Long = NUEVO_INGREDIENTE,
+)
+
+const val NUEVO_INGREDIENTE = -1L
+
 // Producción también es un subgrafo: la lista del día y el formulario para registrar.
 @Serializable
 data object ProduccionGrafo

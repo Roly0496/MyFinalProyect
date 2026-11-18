@@ -1,5 +1,6 @@
 package com.horneo.app.ui.almacen
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -53,6 +55,9 @@ fun DetalleProductoScreen(
     onMovimiento: (TipoFormularioMovimiento) -> Unit,
     onProducir: () -> Unit,
     onEditar: () -> Unit,
+    // Edición de la receta (solo administrador): añadir un ingrediente o tocar uno para cambiarlo.
+    onAnadirIngrediente: () -> Unit,
+    onIngrediente: (IngredienteRespuesta) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: DetalleProductoViewModel = viewModel(factory = DetalleProductoViewModel.factory(esAdmin)),
 ) {
@@ -114,8 +119,11 @@ fun DetalleProductoScreen(
                 }
                 // Solo los elaborados tienen receta; los de reventa se compran ya hechos.
                 if (estadoActual.producto.tipo == TipoProducto.ELABORADO) {
-                    seccionReceta(estadoActual.receta)
-                    // Atajo del boceto: abre «Registrar producción» con este producto ya elegido.
+                    seccionReceta(estadoActual.receta, esAdmin, onAnadirIngrediente, onIngrediente)
+                }
+                // Atajo del boceto: abre «Registrar producción» con este producto ya elegido.
+                // Sin receta no se puede producir (el backend lo rechaza), así que el botón no aparece.
+                if (estadoActual.producto.tipo == TipoProducto.ELABORADO && estadoActual.receta.isNotEmpty()) {
                     item {
                         Button(
                             onClick = onProducir,
@@ -172,7 +180,13 @@ private fun TarjetaProducto(producto: ProductoRespuesta, coste: BigDecimal?, mod
 }
 
 // Receta por unidad: cuánta materia prima hace falta para fabricar un producto.
-private fun LazyListScope.seccionReceta(receta: List<IngredienteRespuesta>) {
+// El administrador puede tocar cada ingrediente para cambiarlo y tiene el botón para añadir.
+private fun LazyListScope.seccionReceta(
+    receta: List<IngredienteRespuesta>,
+    esAdmin: Boolean,
+    onAnadirIngrediente: () -> Unit,
+    onIngrediente: (IngredienteRespuesta) -> Unit,
+) {
     item {
         Text(
             "Receta (por unidad)",
@@ -183,7 +197,8 @@ private fun LazyListScope.seccionReceta(receta: List<IngredienteRespuesta>) {
     if (receta.isEmpty()) {
         item {
             Text(
-                "Este producto todavía no tiene receta",
+                if (esAdmin) "Este producto todavía no tiene receta. Añade sus ingredientes para poder producirlo."
+                else "Este producto todavía no tiene receta",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp)
             )
@@ -191,6 +206,12 @@ private fun LazyListScope.seccionReceta(receta: List<IngredienteRespuesta>) {
     } else {
         items(receta, key = { it.id }) { ingrediente ->
             ListItem(
+                // Para el empleado la fila no se puede tocar: la receta solo la cambia el administrador.
+                modifier = if (esAdmin) {
+                    Modifier.clickable(onClickLabel = "Cambiar") { onIngrediente(ingrediente) }
+                } else {
+                    Modifier
+                },
                 headlineContent = { Text(ingrediente.materiaPrimaNombre) },
                 trailingContent = {
                     Text(
@@ -200,6 +221,19 @@ private fun LazyListScope.seccionReceta(receta: List<IngredienteRespuesta>) {
                 }
             )
             HorizontalDivider()
+        }
+    }
+    if (esAdmin) {
+        item {
+            OutlinedButton(
+                onClick = onAnadirIngrediente,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+            ) {
+                Icon(painterResource(R.drawable.ic_add), contentDescription = null)
+                Text("Añadir ingrediente", modifier = Modifier.padding(start = 8.dp))
+            }
         }
     }
 }
