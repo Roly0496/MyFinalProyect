@@ -1191,3 +1191,106 @@ Sirve como base para redactar la memoria.
   Postman con el token del administrador y tocar cualquier pestaña.
 - Gestión del administrador: altas y edición de materias primas y productos, y edición de recetas.
 - Inicio definitivo.
+
+## 18/11/2026
+
+### Gestión del administrador: plan
+- En seis pasos, cada uno en su commit: una regla nueva en el backend, capa de datos en Android,
+  materias primas, productos, recetas y este diario. Todo lo que se añade es `@SoloAdmin` en el
+  backend, y en la app los botones solo aparecen al administrador.
+- Decisiones tomadas antes de empezar, a partir de lo que ya permitía el backend:
+  - El stock no se escribe al crear: empieza en 0 y sube con una entrada o una producción, para que
+    todo cambio de stock quede registrado como movimiento.
+  - La unidad de una materia prima y el tipo de un producto no se pueden cambiar después de crearlos
+    (romperían el historial y las recetas). En el formulario de edición salen bloqueados.
+  - Desde la app no se puede reactivar una materia prima o un producto: el backend no tiene ese
+    endpoint ni lista los desactivados. La confirmación al desactivar lo deja claro. Queda como línea
+    futura.
+
+### Problema: desactivar una materia prima que usa una receta
+- **Problema (encontrado al revisar el backend antes de hacer las pantallas):** se podía desactivar una
+  materia prima que estaba en la receta de un producto activo. La producción no comprueba si los
+  ingredientes están activos, así que la seguía gastando; pero ya no salía en el almacén, y nadie
+  veía bajar su stock ni registraba entradas para reponerla.
+- **Causa:** `MateriaPrimaService.desactivar` solo cambiaba el campo `activo`, sin mirar las recetas.
+- **Solución:** antes de desactivar, el servicio busca las recetas de productos activos que la usan
+  (`findByMateriaPrimaIdAndProductoActivoTrue`, una consulta generada a partir del nombre del método,
+  con `@EntityGraph` para traer el producto en la misma consulta). Si hay alguna, responde 409:
+  «Harina se usa en la receta de Croissant, Pan: quítala de esas recetas antes de desactivarla».
+  - La receta de un producto desactivado no cuenta, porque ese producto ya no se puede producir.
+  - `MateriaPrimaService` usa el repositorio de ingredientes y no `ProductoService`, que ya depende de
+    él: así no se crea una dependencia circular entre los dos servicios.
+- Dos pruebas nuevas en `CicloPrincipalTest` (20 pruebas del backend en total): la que comprueba el
+  mensaje exacto y que la materia prima sigue activa, y la que desactiva el producto primero.
+
+### Gestión del administrador: capa de datos
+- Peticiones de crear y actualizar materias primas y productos, y de añadir, cambiar y quitar
+  ingredientes. Las de actualizar no llevan la unidad ni el tipo: el propio tipo de dato impide
+  enviarlos.
+- 9 endpoints nuevos en `HorneoApi` y sus métodos en los repositorios. Pruebas del JSON enviado: la
+  unidad como texto del enum, `"precioCompra":null` en un elaborado y una cantidad de `0.1` sin
+  redondear.
+
+### Gestión del administrador: materias primas
+- Botón flotante en el Almacén (solo administrador), lápiz «Editar» en el detalle y un formulario para
+  crear y editar, con «Desactivar» en rojo y confirmación. El 409 de la receta sale debajo del botón.
+- **Decisión: el precio se escribe por kilo, por litro o por unidad.** El backend lo guarda por gramo
+  o mililitro (0,0008 €/g), pero en una factura pone 0,80 €/kg, y el detalle ya lo mostraba así. El
+  formulario divide entre 1000 al enviar y multiplica al editar. Por eso el precio admite 3 decimales:
+  la columna tiene 6 y al dividir entre 1000 se gastan 3.
+- Reglas en `ReglasMateriaPrima.kt` (8 pruebas), reutilizando `leerCantidad` de Movimientos.
+- Icono `ic_edit`: se quitó el `android:tint` al copiarlo y se validó con `xmllint`, para no repetir
+  el problema de los iconos anteriores.
+
+### Problema evitado: el título del detalle con el nombre antiguo
+- **Problema:** el título del detalle sale del nombre que viaja en la ruta. Si se cambiaba el nombre
+  en el formulario y se volvía atrás sin más, el detalle seguiría mostrando el nombre anterior (y lo
+  pasaría a los formularios de movimientos).
+- **Causa:** la ruta es fija; recargar los datos del detalle no cambia lo que lleva la ruta.
+- **Solución:** al guardar, el formulario devuelve lo que ha guardado el backend y se abre un detalle
+  nuevo con ese nombre. Al editar se sustituye el detalle antiguo
+  (`popUpTo<DetalleMateriaPrimaRuta> { inclusive = true }`); al crear, solo el formulario, y así el
+  detalle de lo recién creado queda listo para registrar la primera entrada. Se hizo igual en
+  productos.
+
+### Gestión del administrador: productos
+- El mismo esquema. El precio de compra solo aparece en los de reventa y la app no lo envía nunca en
+  un elaborado, aunque se hubiera escrito antes de cambiar el tipo (con su prueba).
+- Aviso, no error, si un producto de reventa se vende por menos de lo que cuesta: puede ser una
+  oferta, pero también un número mal escrito.
+- Los textos «Elaborado» y «Reventa» estaban repetidos en dos pantallas; ahora están en un solo sitio
+  (`TipoProducto.texto`). Reglas en `ReglasProducto.kt` (6 pruebas).
+
+### Gestión del administrador: recetas
+- En el detalle de un elaborado, el administrador toca un ingrediente para cambiar su cantidad o
+  quitarlo, y tiene el botón «Añadir ingrediente». Al volver, el detalle se recarga y el coste y el
+  margen se actualizan solos.
+- Al añadir, el desplegable solo ofrece las materias primas activas que aún no están en la receta
+  (el backend rechazaría repetirlas). La cantidad admite decimales aunque se cuente en unidades
+  (0,1 huevos). Reglas en `ReglasReceta.kt` (4 pruebas).
+- El backend no tiene un endpoint para un solo ingrediente: el formulario pide la receta y lo busca
+  en ella. Si ya no está (otra persona lo quitó), lo dice.
+- **Problema de usabilidad:** el botón «Producir» aparecía también en un elaborado sin receta y
+  llevaba a una pantalla donde no se podía producir nada. Ahora no aparece hasta que el producto
+  tiene receta, y el detalle invita a añadir los ingredientes.
+
+### Gestión del administrador: pruebas
+- 94 pruebas unitarias en Android y 20 en el backend, todas correctas.
+- Probado en el emulador:
+  - Materias primas: crear, errores de validación y de nombre repetido, editar con cambio de nombre,
+    desactivar (el 409 de la receta y una desactivación correcta).
+  - Productos: crear elaborado y de reventa, el aviso de pérdida, editar y desactivar.
+  - Recetas: añadir, cambiar cantidad, quitar, errores de cantidad y que el coste se actualiza.
+  - Como empleado: no aparecen los botones de añadir ni el lápiz, y la receta no se puede tocar.
+
+### Líneas futuras anotadas
+- Coste de cada ingrediente en la receta (para ver qué encarece un producto) y valor del stock del
+  almacén.
+- Reactivar materias primas y productos desactivados.
+
+### Pendiente
+- Probar el 401 con un usuario desactivado: entrar como empleado en el emulador, desactivarlo desde
+  Postman con el token del administrador y tocar cualquier pestaña.
+- Inicio definitivo.
+- Decidir si se hace el despliegue con Docker Compose o solo se comparan opciones en la memoria.
+- Memoria y presentación.
