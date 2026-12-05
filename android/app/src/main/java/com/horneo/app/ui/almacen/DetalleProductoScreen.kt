@@ -58,6 +58,7 @@ fun DetalleProductoScreen(
     // Edición de la receta (solo administrador): añadir un ingrediente o tocar uno para cambiarlo.
     onAnadirIngrediente: () -> Unit,
     onIngrediente: (IngredienteRespuesta) -> Unit,
+    onProduccion: (Long) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: DetalleProductoViewModel = viewModel(factory = DetalleProductoViewModel.factory(esAdmin)),
 ) {
@@ -137,7 +138,7 @@ fun DetalleProductoScreen(
                     }
                 }
                 // Los movimientos de productos siempre son en unidades.
-                seccionHistorial(estadoActual.movimientos, Unidad.UNIDAD)
+                seccionHistorial(estadoActual.movimientos, Unidad.UNIDAD, onProduccion)
             }
         }
     }

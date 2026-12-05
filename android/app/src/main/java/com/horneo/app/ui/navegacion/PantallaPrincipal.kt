@@ -34,6 +34,7 @@ import com.horneo.app.ui.almacen.FormularioProductoScreen
 import com.horneo.app.ui.cuenta.CambiarPasswordScreen
 import com.horneo.app.ui.cuenta.CuentaScreen
 import com.horneo.app.ui.inicio.InicioScreen
+import com.horneo.app.ui.produccion.DetalleProduccionScreen
 import com.horneo.app.ui.produccion.ProduccionScreen
 import com.horneo.app.ui.produccion.RegistrarProduccionScreen
 import com.horneo.app.ui.usuarios.FormularioUsuarioScreen
@@ -139,6 +140,9 @@ fun PantallaPrincipal(sesion: Sesion, modifier: Modifier = Modifier) {
                     onGuardado = { navController.popBackStack() }
                 )
             }
+            composable<DetalleProduccionRuta> {
+                DetalleProduccionScreen(onVolver = { navController.popBackStack() })
+            }
             composable<CambiarPasswordRuta> {
                 CambiarPasswordScreen(
                     onCerrar = { navController.popBackStack() },
@@ -176,7 +180,8 @@ fun PantallaPrincipal(sesion: Sesion, modifier: Modifier = Modifier) {
                                 FormularioMovimientoRuta(ruta.id, ruta.nombre, tipo, ElementoMovimiento.MATERIA_PRIMA)
                             )
                         },
-                        onEditar = { navController.navigate(FormularioMateriaPrimaRuta(ruta.id)) }
+                        onEditar = { navController.navigate(FormularioMateriaPrimaRuta(ruta.id)) },
+                        onProduccion = { id -> navController.navigate(DetalleProduccionRuta(id)) }
                     )
                 }
                 composable<DetalleProductoRuta> { entrada ->
@@ -197,7 +202,8 @@ fun PantallaPrincipal(sesion: Sesion, modifier: Modifier = Modifier) {
                         },
                         onIngrediente = { ingrediente ->
                             navController.navigate(FormularioIngredienteRuta(ruta.id, ruta.nombre, ingrediente.id))
-                        }
+                        },
+                        onProduccion = { id -> navController.navigate(DetalleProduccionRuta(id)) }
                     )
                 }
                 composable<FormularioIngredienteRuta> { entrada ->
@@ -263,6 +269,7 @@ fun PantallaPrincipal(sesion: Sesion, modifier: Modifier = Modifier) {
                 composable<ProduccionRuta> {
                     ProduccionScreen(
                         onRegistrar = { navController.navigate(RegistrarProduccionRuta()) },
+                        onProduccion = { produccion -> navController.navigate(DetalleProduccionRuta(produccion.id)) },
                         onCuenta = abrirCuenta
                     )
                 }

@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.horneo.backend.config.AutenticacionInterceptor;
+import com.horneo.backend.dto.ConsumoRespuesta;
 import com.horneo.backend.dto.ProduccionRespuesta;
 import com.horneo.backend.dto.RegistrarProduccionPeticion;
 import com.horneo.backend.entity.Produccion;
@@ -48,6 +49,14 @@ public class ProduccionController {
 	@GetMapping("/{id}")
 	public ProduccionRespuesta obtener(@PathVariable Long id) {
 		return ProduccionRespuesta.de(produccionService.obtener(id));
+	}
+
+	// Lo pueden ver los dos roles: son cantidades, sin precios.
+	@GetMapping("/{id}/consumos")
+	public List<ConsumoRespuesta> consumos(@PathVariable Long id) {
+		return produccionService.consumos(id).stream()
+				.map(ConsumoRespuesta::de)
+				.toList();
 	}
 
 	@PostMapping

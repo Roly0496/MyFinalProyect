@@ -50,6 +50,11 @@ data class FormularioProductoRuta(val id: Long = NUEVO_PRODUCTO)
 
 const val NUEVO_PRODUCTO = -1L
 
+// Detalle de una producción. Va fuera de las pestañas (como Cuenta) porque se abre desde dos:
+// desde el historial del Almacén y desde la lista de Producción. Atrás vuelve a donde se estaba.
+@Serializable
+data class DetalleProduccionRuta(val id: Long)
+
 // Productos desactivados, para activarlos otra vez (solo administrador).
 @Serializable
 data object ProductosDesactivadosRuta

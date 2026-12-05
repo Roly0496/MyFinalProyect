@@ -17,4 +17,8 @@ public interface MovimientoRepository extends JpaRepository<Movimiento, Long> {
 
 	@EntityGraph(attributePaths = { "materiaPrima", "producto", "usuario" })
 	List<Movimiento> findTop100ByOrderByFechaDescIdDesc();
+
+	// Lo que gastó una producción: sus movimientos de materias primas (el del producto no), por nombre.
+	@EntityGraph(attributePaths = { "materiaPrima" })
+	List<Movimiento> findByProduccionIdAndMateriaPrimaIsNotNullOrderByMateriaPrimaNombreAsc(Long produccionId);
 }

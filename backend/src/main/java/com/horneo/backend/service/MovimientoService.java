@@ -40,6 +40,10 @@ public class MovimientoService {
 		return movimientoRepository.findByMateriaPrimaIdOrderByFechaDescIdDesc(materiaPrimaId);
 	}
 
+	public List<Movimiento> consumosDeProduccion(Long produccionId) {
+		return movimientoRepository.findByProduccionIdAndMateriaPrimaIsNotNullOrderByMateriaPrimaNombreAsc(produccionId);
+	}
+
 	public List<Movimiento> historialProducto(Long productoId) {
 		productoService.obtener(productoId);
 		return movimientoRepository.findByProductoIdOrderByFechaDescIdDesc(productoId);

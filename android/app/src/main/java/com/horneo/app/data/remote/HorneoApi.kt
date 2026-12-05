@@ -140,6 +140,12 @@ interface HorneoApi {
     @GET("api/producciones")
     suspend fun producciones(@Query("fecha") fecha: String): List<ProduccionRespuesta>
 
+    @GET("api/producciones/{id}")
+    suspend fun produccion(@Path("id") id: Long): ProduccionRespuesta
+
+    @GET("api/producciones/{id}/consumos")
+    suspend fun consumosDeProduccion(@Path("id") id: Long): List<ConsumoRespuesta>
+
     @POST("api/producciones")
     suspend fun registrarProduccion(@Body peticion: RegistrarProduccionPeticion): ProduccionRespuesta
 

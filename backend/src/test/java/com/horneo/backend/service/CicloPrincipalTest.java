@@ -13,6 +13,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.horneo.backend.entity.MateriaPrima;
+import com.horneo.backend.entity.Movimiento;
 import com.horneo.backend.entity.Producto;
 import com.horneo.backend.entity.Rol;
 import com.horneo.backend.entity.TipoProducto;
@@ -75,6 +76,26 @@ class CicloPrincipalTest {
 		assertThat(materiaPrimaService.obtener(harina.getId()).getStockActual()).isEqualByComparingTo("500");
 		assertThat(materiaPrimaService.obtener(mantequilla.getId()).getStockActual()).isEqualByComparingTo("250");
 		assertThat(productoService.obtener(croissant.getId()).getStockActual()).isEqualTo(10);
+	}
+
+	@Test
+	void losConsumosDeUnaProduccionNoCambianSiCambiaLaReceta() {
+		movimientoService.registrarEntradaMateriaPrima(harina.getId(), new BigDecimal("1000"), null, empleado);
+		movimientoService.registrarEntradaMateriaPrima(mantequilla.getId(), new BigDecimal("500"), null, empleado);
+		Long produccionId = produccionService.registrar(croissant.getId(), 10, empleado).getId();
+
+		// Después de producir, la receta pasa a usar 80 g de harina en lugar de 50.
+		Long ingredienteHarina = productoService.obtenerReceta(croissant.getId()).stream()
+				.filter(ingrediente -> ingrediente.getMateriaPrima().getId().equals(harina.getId()))
+				.findFirst().orElseThrow().getId();
+		productoService.cambiarCantidadIngrediente(croissant.getId(), ingredienteHarina, new BigDecimal("80"));
+
+		// Los consumos siguen diciendo lo que se gastó (en positivo y por nombre): 500 g y 250 g.
+		List<Movimiento> consumos = produccionService.consumos(produccionId);
+		assertThat(consumos).extracting(movimiento -> movimiento.getMateriaPrima().getNombre())
+				.containsExactly("TEST Harina", "TEST Mantequilla");
+		assertThat(consumos.get(0).getCantidad()).isEqualByComparingTo("-500");
+		assertThat(consumos.get(1).getCantidad()).isEqualByComparingTo("-250");
 	}
 
 	@Test

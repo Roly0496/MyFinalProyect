@@ -46,6 +46,7 @@ fun DetalleMateriaPrimaScreen(
     onVolver: () -> Unit,
     onMovimiento: (TipoFormularioMovimiento) -> Unit,
     onEditar: () -> Unit,
+    onProduccion: (Long) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: DetalleMateriaPrimaViewModel = viewModel(factory = DetalleMateriaPrimaViewModel.Factory),
 ) {
@@ -94,7 +95,7 @@ fun DetalleMateriaPrimaScreen(
             }
 
             is DetalleMateriaPrimaUiState.Listo ->
-                ContenidoDetalle(estadoActual.materiaPrima, estadoActual.movimientos, esAdmin, onMovimiento)
+                ContenidoDetalle(estadoActual.materiaPrima, estadoActual.movimientos, esAdmin, onMovimiento, onProduccion)
         }
     }
 }
@@ -105,6 +106,7 @@ private fun ContenidoDetalle(
     movimientos: List<MovimientoRespuesta>,
     esAdmin: Boolean,
     onMovimiento: (TipoFormularioMovimiento) -> Unit,
+    onProduccion: (Long) -> Unit,
 ) {
     // Una sola LazyColumn para todo: la tarjeta y el título van como elementos sueltos (item)
     // y el historial como lista (items). Así toda la pantalla se desplaza junta.
@@ -121,7 +123,7 @@ private fun ContenidoDetalle(
                 modifier = Modifier.padding(horizontal = 16.dp)
             )
         }
-        seccionHistorial(movimientos, materiaPrima.unidad)
+        seccionHistorial(movimientos, materiaPrima.unidad, onProduccion)
     }
 }
 

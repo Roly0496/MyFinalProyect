@@ -1,5 +1,6 @@
 package com.horneo.app.ui.produccion
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -34,6 +35,7 @@ import com.horneo.app.ui.formatearHora
 @Composable
 fun ProduccionScreen(
     onRegistrar: () -> Unit,
+    onProduccion: (ProduccionRespuesta) -> Unit,
     onCuenta: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ProduccionViewModel = viewModel(factory = ProduccionViewModel.Factory),
@@ -61,7 +63,7 @@ fun ProduccionScreen(
                 clave = { it.id },
                 // Hueco al final para que el botón flotante no tape la última fila.
                 margenInferior = PaddingValues(bottom = 88.dp),
-            ) { FilaProduccion(it) }
+            ) { FilaProduccion(it, onClick = { onProduccion(it) }) }
 
             ExtendedFloatingActionButton(
                 onClick = onRegistrar,
@@ -76,10 +78,12 @@ fun ProduccionScreen(
 }
 
 @Composable
-private fun FilaProduccion(produccion: ProduccionRespuesta) {
+private fun FilaProduccion(produccion: ProduccionRespuesta, onClick: () -> Unit) {
     ListItem(
+        modifier = Modifier.clickable(onClickLabel = "Ver detalle", onClick = onClick),
         headlineContent = { Text(produccion.producto) },
-        supportingContent = { Text("${formatearHora(produccion.fecha)} · ${produccion.usuario}") },
+        // El número, para encontrar la «Producción #45» que se ve en el historial de un producto.
+        supportingContent = { Text("#${produccion.id} · ${formatearHora(produccion.fecha)} · ${produccion.usuario}") },
         trailingContent = { Text("${produccion.cantidad} ud", style = MaterialTheme.typography.titleMedium) }
     )
 }

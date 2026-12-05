@@ -1,5 +1,6 @@
 package com.horneo.app.ui.almacen
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
@@ -21,7 +22,12 @@ import com.horneo.app.ui.theme.entrada
 // Sección "Historial" que comparten el detalle de materia prima y el de producto.
 // Es una función de extensión de LazyListScope: añade sus elementos dentro de la LazyColumn
 // de cada pantalla, así toda la pantalla se sigue desplazando junta.
-internal fun LazyListScope.seccionHistorial(movimientos: List<MovimientoRespuesta>, unidad: Unidad) {
+// onProduccion: al tocar una fila «Producción #45» se abre el detalle de esa producción.
+internal fun LazyListScope.seccionHistorial(
+    movimientos: List<MovimientoRespuesta>,
+    unidad: Unidad,
+    onProduccion: (Long) -> Unit,
+) {
     item {
         Text(
             "Historial",
@@ -39,14 +45,14 @@ internal fun LazyListScope.seccionHistorial(movimientos: List<MovimientoRespuest
         }
     } else {
         items(movimientos, key = { it.id }) { movimiento ->
-            FilaMovimiento(movimiento, unidad)
+            FilaMovimiento(movimiento, unidad, onProduccion)
             HorizontalDivider()
         }
     }
 }
 
 @Composable
-private fun FilaMovimiento(movimiento: MovimientoRespuesta, unidad: Unidad) {
+private fun FilaMovimiento(movimiento: MovimientoRespuesta, unidad: Unidad, onProduccion: (Long) -> Unit) {
     val titulo = when (movimiento.tipo) {
         TipoMovimiento.ENTRADA -> "Entrada"
         TipoMovimiento.PRODUCCION -> "Producción #${movimiento.produccionId}"
@@ -60,7 +66,14 @@ private fun FilaMovimiento(movimiento: MovimientoRespuesta, unidad: Unidad) {
         -1 -> MaterialTheme.colorScheme.error
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
+    // Solo las filas de producción llevan a otra pantalla; el resto no se pueden tocar.
+    val produccionId = movimiento.produccionId
     ListItem(
+        modifier = if (produccionId != null) {
+            Modifier.clickable(onClickLabel = "Ver producción") { onProduccion(produccionId) }
+        } else {
+            Modifier
+        },
         headlineContent = { Text(titulo) },
         supportingContent = {
             Column {

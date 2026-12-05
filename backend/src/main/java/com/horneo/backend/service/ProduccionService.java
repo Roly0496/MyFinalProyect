@@ -47,6 +47,13 @@ public class ProduccionService {
 				.orElseThrow(() -> new RecursoNoEncontradoException("No existe la producción con id " + id));
 	}
 
+	// Materias primas que gastó una producción. Primero se comprueba que existe, para responder 404
+	// en lugar de una lista vacía si el id no es de ninguna.
+	public List<Movimiento> consumos(Long id) {
+		obtener(id);
+		return movimientoService.consumosDeProduccion(id);
+	}
+
 	@Transactional
 	public Produccion registrar(Long productoId, int cantidad, Usuario usuario) {
 		if (cantidad <= 0) {
