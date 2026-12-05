@@ -42,7 +42,7 @@ class ReglasRecetaTest {
     fun laCantidadDebeSerMayorQueCero() {
         assertEquals("Escribe la cantidad", errorCantidadIngrediente(""))
         assertEquals("Debe ser mayor que 0", errorCantidadIngrediente("0"))
-        assertEquals("Escribe solo números, por ejemplo 50", errorCantidadIngrediente("-5"))
+        assertEquals("Escribe solo números positivos, por ejemplo 50", errorCantidadIngrediente("-5"))
         assertEquals("Como mucho 2 decimales", errorCantidadIngrediente("0,125"))
     }
 }

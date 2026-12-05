@@ -82,7 +82,7 @@ fun validarMateriaPrima(
     val stockMinimo = leerCantidad(textoStockMinimo)
     val errorStockMinimo = when {
         textoStockMinimo.isBlank() -> "Escribe el stock mínimo (puede ser 0)"
-        stockMinimo == null -> "Escribe solo números, por ejemplo 5000"
+        stockMinimo == null -> "Escribe solo números, sin signo menos, por ejemplo 5000"
         stockMinimo.scale() > DECIMALES_STOCK -> "Como mucho $DECIMALES_STOCK decimales"
         stockMinimo > STOCK_MAXIMO -> "Es demasiado grande"
         else -> null
@@ -91,7 +91,7 @@ fun validarMateriaPrima(
     val precio = leerCantidad(textoPrecio)
     val errorPrecio = when {
         textoPrecio.isBlank() -> "Escribe el precio (puede ser 0)"
-        precio == null -> "Escribe solo números, por ejemplo 0,85"
+        precio == null -> "Escribe solo números, sin signo menos, por ejemplo 0,85"
         precio.scale() > DECIMALES_PRECIO -> "Como mucho $DECIMALES_PRECIO decimales"
         precio > PRECIO_MAXIMO -> "Es demasiado grande"
         else -> null

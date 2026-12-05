@@ -39,7 +39,7 @@ data class ValidacionProducto(
 // El mismo criterio para los dos precios: obligatorio, número, dos decimales y que quepa en la base de datos.
 private fun errorPrecio(texto: String, precio: BigDecimal?, vacio: String): String? = when {
     texto.isBlank() -> vacio
-    precio == null -> "Escribe solo números, por ejemplo 1,20"
+    precio == null -> "Escribe solo números, sin signo menos, por ejemplo 1,20"
     precio.scale() > DECIMALES_PRECIO -> "Como mucho $DECIMALES_PRECIO decimales"
     precio > PRECIO_MAXIMO -> "Es demasiado grande"
     else -> null

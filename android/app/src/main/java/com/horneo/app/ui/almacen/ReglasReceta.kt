@@ -27,7 +27,7 @@ fun errorCantidadIngrediente(texto: String): String? {
     val cantidad = leerCantidad(texto)
     return when {
         texto.isBlank() -> "Escribe la cantidad"
-        cantidad == null -> "Escribe solo números, por ejemplo 50"
+        cantidad == null -> "Escribe solo números positivos, por ejemplo 50"
         cantidad.scale() > DECIMALES_CANTIDAD -> "Como mucho $DECIMALES_CANTIDAD decimales"
         cantidad.signum() == 0 -> "Debe ser mayor que 0"
         cantidad > CANTIDAD_MAXIMA -> "Es demasiado grande"

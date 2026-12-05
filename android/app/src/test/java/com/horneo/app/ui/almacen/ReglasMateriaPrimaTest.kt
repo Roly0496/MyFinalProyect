@@ -64,8 +64,8 @@ class ReglasMateriaPrimaTest {
     fun rechazaTextoYNumerosNegativos() {
         val validacion = validarMateriaPrima("Harina", "-5", "barato", Unidad.GRAMO)
 
-        assertEquals("Escribe solo números, por ejemplo 5000", validacion.errorStockMinimo)
-        assertEquals("Escribe solo números, por ejemplo 0,85", validacion.errorPrecio)
+        assertEquals("Escribe solo números, sin signo menos, por ejemplo 5000", validacion.errorStockMinimo)
+        assertEquals("Escribe solo números, sin signo menos, por ejemplo 0,85", validacion.errorPrecio)
     }
 
     @Test

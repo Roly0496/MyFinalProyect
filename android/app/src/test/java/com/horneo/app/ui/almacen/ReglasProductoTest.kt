@@ -48,7 +48,7 @@ class ReglasProductoTest {
         val validacion = validarProducto("Zumo", TipoProducto.REVENTA, "1,205", "abc")
 
         assertEquals("Como mucho 2 decimales", validacion.errorPrecioVenta)
-        assertEquals("Escribe solo números, por ejemplo 1,20", validacion.errorPrecioCompra)
+        assertEquals("Escribe solo números, sin signo menos, por ejemplo 1,20", validacion.errorPrecioCompra)
     }
 
     @Test

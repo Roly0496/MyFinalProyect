@@ -60,7 +60,12 @@ fun validarMovimiento(
     val cantidad = leerCantidad(textoCantidad)
     val errorCantidad = when {
         textoCantidad.isBlank() -> "Escribe la cantidad"
-        cantidad == null -> if (soloEnteros) "Escribe solo números, por ejemplo 12" else "Escribe solo números, por ejemplo 1,5"
+        cantidad == null -> {
+            // En un ajuste se escribe el stock real, que puede ser 0: "positivos" no sería verdad.
+            val clase = if (tipo == TipoFormularioMovimiento.AJUSTE) "números, sin signo menos," else "números positivos,"
+            val ejemplo = if (soloEnteros) "12" else "1,5"
+            "Escribe solo $clase por ejemplo $ejemplo"
+        }
         // Va antes que la regla de los dos decimales para que "1.000" también dé este mensaje.
         soloEnteros && cantidad.scale() > 0 -> "Solo unidades enteras, sin decimales"
         // En la base de datos las cantidades tienen dos decimales.

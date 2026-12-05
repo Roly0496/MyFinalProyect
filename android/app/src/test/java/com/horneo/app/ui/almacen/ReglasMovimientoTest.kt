@@ -34,6 +34,13 @@ class ReglasMovimientoTest {
     }
 
     @Test
+    fun elMensajeDeNumeroNoValidoDependeDeSiAdmiteCero() {
+        // En una entrada o una merma la cantidad debe ser mayor que 0; en un ajuste puede ser 0.
+        assertEquals("Escribe solo números positivos, por ejemplo 1,5", validar(ENTRADA, "-5").errorCantidad)
+        assertEquals("Escribe solo números, sin signo menos, por ejemplo 1,5", validar(AJUSTE, "-5").errorCantidad)
+    }
+
+    @Test
     fun noConfundeElSeparadorDeMilesConDecimales() {
         // "1.000" no se guarda como 1: tiene tres decimales y se rechaza
         assertEquals("Como mucho dos decimales", validar(ENTRADA, "1.000").errorCantidad)
