@@ -3,6 +3,7 @@ package com.horneo.app.ui.almacen
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -35,7 +36,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.horneo.app.R
+import com.horneo.app.ui.componentes.SelectorUnidadGrande
 import com.horneo.app.ui.formatearCantidad
+import com.horneo.app.ui.simboloGrande
 
 // Formulario de entrada, merma o ajuste de una materia prima o de un producto (boceto 05).
 // La misma pantalla sirve para todos: los textos y las reglas cambian según el tipo y el elemento.
@@ -90,6 +93,7 @@ fun FormularioMovimientoScreen(
                 soloEnteros = viewModel.soloEnteros,
                 estado = estado,
                 onCantidad = viewModel::cambiarCantidad,
+                onEnGrande = viewModel::cambiarEnGrande,
                 onMotivo = viewModel::cambiarMotivo,
                 onGuardar = viewModel::guardar,
             )
@@ -104,6 +108,7 @@ private fun CamposFormulario(
     soloEnteros: Boolean,
     estado: FormularioMovimientoUiState,
     onCantidad: (String) -> Unit,
+    onEnGrande: (Boolean) -> Unit,
     onMotivo: (String) -> Unit,
     onGuardar: () -> Unit,
 ) {
@@ -122,23 +127,29 @@ private fun CamposFormulario(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        OutlinedTextField(
-            value = estado.cantidad,
-            onValueChange = onCantidad,
-            label = { Text(tipo.etiquetaCantidad) },
-            // La unidad aparece fija al lado del número: el usuario no la escribe ni la puede cambiar.
-            suffix = { Text(unidad.simbolo) },
-            singleLine = true,
-            isError = estado.errorCantidad != null,
-            // Debajo del campo: el error si lo hay (dice cómo arreglarlo) o, si no, la ayuda.
-            supportingText = { Text(estado.errorCantidad ?: tipo.ayudaCantidad) },
-            // Teclado numérico: con separador decimal, salvo en los productos (solo unidades enteras).
-            keyboardOptions = KeyboardOptions(
-                keyboardType = if (soloEnteros) KeyboardType.Number else KeyboardType.Decimal,
-                imeAction = ImeAction.Next
-            ),
-            modifier = Modifier.fillMaxWidth()
-        )
+        // El número y, al lado, en qué se escribe (g | kg). El selector solo sale si la unidad tiene
+        // kilos o litros; con unidades, el campo ocupa todo el ancho.
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = estado.cantidad,
+                onValueChange = onCantidad,
+                label = { Text(tipo.etiquetaCantidad) },
+                // La unidad en la que se está escribiendo, al lado del número.
+                suffix = { Text(if (estado.enGrande) unidad.simboloGrande.orEmpty() else unidad.simbolo) },
+                singleLine = true,
+                isError = estado.errorCantidad != null,
+                // Debajo del campo: el error si lo hay (dice cómo arreglarlo) o, si no, la ayuda.
+                supportingText = { Text(estado.errorCantidad ?: tipo.ayudaCantidad) },
+                // Teclado numérico: con separador decimal, salvo en los productos (solo unidades enteras).
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = if (soloEnteros) KeyboardType.Number else KeyboardType.Decimal,
+                    imeAction = ImeAction.Next
+                ),
+                modifier = Modifier.weight(1f)
+            )
+            // padding top: para quedar a la altura del recuadro del campo y no de su etiqueta.
+            SelectorUnidadGrande(unidad, estado.enGrande, onEnGrande, Modifier.padding(top = 8.dp))
+        }
 
         OutlinedTextField(
             value = estado.motivo,
@@ -151,7 +162,9 @@ private fun CamposFormulario(
         )
 
         // Vista previa: solo si lo escrito ya es un número válido.
-        val validacion = validarMovimiento(tipo, estado.cantidad, estado.motivo, stock.stockActual, unidad, soloEnteros)
+        val validacion = validarMovimiento(
+            tipo, estado.cantidad, estado.motivo, stock.stockActual, unidad, soloEnteros, estado.enGrande
+        )
         validacion.cantidad?.let { cantidad ->
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                 Column(Modifier.padding(16.dp).fillMaxWidth()) {

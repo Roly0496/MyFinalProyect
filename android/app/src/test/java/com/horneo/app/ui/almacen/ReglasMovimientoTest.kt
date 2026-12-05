@@ -41,6 +41,25 @@ class ReglasMovimientoTest {
     }
 
     @Test
+    fun enKilosSeConvierteAGramosAntesDeValidar() {
+        // Un saco de 25 kg entra como 25000 g, que es lo que se envía al backend.
+        val resultado = validarMovimiento(ENTRADA, "25", "", stock, Unidad.GRAMO, enGrande = true)
+        assertEquals(BigDecimal("25000"), resultado.cantidad)
+        assertEquals(BigDecimal("1250"), validarMovimiento(ENTRADA, "1,25", "", stock, Unidad.GRAMO, enGrande = true).cantidad)
+        // En kilos se admiten tres decimales (1,255 kg = 1255 g), pero no cuatro.
+        assertTrue(validarMovimiento(ENTRADA, "1,255", "", stock, Unidad.GRAMO, enGrande = true).esValido)
+        assertEquals(
+            "Como mucho tres decimales",
+            validarMovimiento(ENTRADA, "1,2555", "", stock, Unidad.GRAMO, enGrande = true).errorCantidad
+        )
+        // La merma se compara con el stock en gramos: 1 kg es más que 850 g.
+        assertEquals(
+            "No puede ser mayor que el stock actual (850 g)",
+            validarMovimiento(MERMA, "1", "Caducado", stock, Unidad.GRAMO, enGrande = true).errorCantidad
+        )
+    }
+
+    @Test
     fun noConfundeElSeparadorDeMilesConDecimales() {
         // "1.000" no se guarda como 1: tiene tres decimales y se rechaza
         assertEquals("Como mucho dos decimales", validar(ENTRADA, "1.000").errorCantidad)

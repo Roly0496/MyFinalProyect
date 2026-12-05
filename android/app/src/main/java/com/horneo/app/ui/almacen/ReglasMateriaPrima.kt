@@ -1,6 +1,8 @@
 package com.horneo.app.ui.almacen
 
 import com.horneo.app.data.remote.Unidad
+import com.horneo.app.ui.aUnidadBase
+import com.horneo.app.ui.simboloGrande
 import java.math.BigDecimal
 
 // Reglas del formulario de materias primas (alta y edición). Como en ReglasMovimiento, son funciones
@@ -9,11 +11,12 @@ import java.math.BigDecimal
 // Máximo del nombre en la base de datos (VARCHAR(100)), igual que en el backend.
 const val NOMBRE_MATERIA_PRIMA_MAXIMO = 100
 
-// Nombre de cada unidad para el selector del formulario.
+// Nombre de cada unidad para el selector del formulario. Se ven las dos formas de escribirla (g y kg),
+// porque se guarda en gramos pero se puede escribir y se ve también en kilos.
 val Unidad.texto: String
     get() = when (this) {
-        Unidad.GRAMO -> "Gramos"
-        Unidad.MILILITRO -> "Mililitros"
+        Unidad.GRAMO -> "g / kg"
+        Unidad.MILILITRO -> "ml / l"
         Unidad.UNIDAD -> "Unidades"
     }
 
@@ -72,6 +75,8 @@ fun validarMateriaPrima(
     textoStockMinimo: String,
     textoPrecio: String,
     unidad: Unidad,
+    // Si el stock mínimo se ha escrito en kilos o litros. Con unidades no cuenta: no tienen.
+    minimoEnGrande: Boolean = false,
 ): ValidacionMateriaPrima {
     val errorNombre = when {
         nombre.isBlank() -> "Escribe el nombre"
@@ -79,11 +84,17 @@ fun validarMateriaPrima(
         else -> null
     }
 
-    val stockMinimo = leerCantidad(textoStockMinimo)
+    val enGrande = minimoEnGrande && unidad.simboloGrande != null
+    val minimoEscrito = leerCantidad(textoStockMinimo)
+    // En gramos o mililitros, que es como lo guarda el backend.
+    val stockMinimo = minimoEscrito?.let { aUnidadBase(it, enGrande) }
     val errorStockMinimo = when {
         textoStockMinimo.isBlank() -> "Escribe el stock mínimo (puede ser 0)"
-        stockMinimo == null -> "Escribe solo números, sin signo menos, por ejemplo 5000"
-        stockMinimo.scale() > DECIMALES_STOCK -> "Como mucho $DECIMALES_STOCK decimales"
+        minimoEscrito == null || stockMinimo == null ->
+            "Escribe solo números, sin signo menos, por ejemplo ${if (enGrande) "5" else "5000"}"
+        // En kilos caben tres decimales (1,250 kg = 1250 g); en gramos, los dos de la base de datos.
+        enGrande && minimoEscrito.scale() > DECIMALES_EN_GRANDE -> "Como mucho $DECIMALES_EN_GRANDE decimales"
+        !enGrande && minimoEscrito.scale() > DECIMALES_STOCK -> "Como mucho $DECIMALES_STOCK decimales"
         stockMinimo > STOCK_MAXIMO -> "Es demasiado grande"
         else -> null
     }

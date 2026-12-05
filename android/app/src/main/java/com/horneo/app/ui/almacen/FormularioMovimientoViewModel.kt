@@ -16,6 +16,7 @@ import com.horneo.app.data.remote.mensajeDeError
 import com.horneo.app.data.repository.MateriaPrimaRepository
 import com.horneo.app.data.repository.MovimientoRepository
 import com.horneo.app.data.repository.ProductoRepository
+import com.horneo.app.ui.simboloGrande
 import com.horneo.app.ui.navegacion.FormularioMovimientoRuta
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -34,6 +35,8 @@ data class FormularioMovimientoUiState(
     val errorCarga: String? = null,
     // Lo que el usuario escribe, tal cual (texto): se convierte en número al validar.
     val cantidad: String = "",
+    // Si la cantidad se escribe en kilos o litros (solo materias primas en gramos o mililitros).
+    val enGrande: Boolean = false,
     val motivo: String = "",
     val errorCantidad: String? = null,
     val errorMotivo: String? = null,
@@ -73,7 +76,10 @@ class FormularioMovimientoViewModel(
                     .map { StockElemento(BigDecimal(it.stockActual), Unidad.UNIDAD) }
             }
             resultado.fold(
-                onSuccess = { stock -> _estado.update { it.copy(stock = stock) } },
+                // Por defecto, en kilos o litros si la unidad los tiene: es como se compra (sacos de 25 kg).
+                onSuccess = { stock ->
+                    _estado.update { it.copy(stock = stock, enGrande = stock.unidad.simboloGrande != null) }
+                },
                 onFailure = { error -> _estado.update { it.copy(errorCarga = mensajeDeError(error)) } }
             )
         }
@@ -82,6 +88,11 @@ class FormularioMovimientoViewModel(
     // Al escribir se borra el error de ese campo: ya no se refiere a lo que hay escrito.
     fun cambiarCantidad(texto: String) {
         _estado.update { it.copy(cantidad = texto, errorCantidad = null, errorEnvio = null) }
+    }
+
+    // Cambiar de g a kg no borra lo escrito: «25» pasa a leerse como 25 kg, y la vista previa lo enseña.
+    fun cambiarEnGrande(enGrande: Boolean) {
+        _estado.update { it.copy(enGrande = enGrande, errorCantidad = null, errorEnvio = null) }
     }
 
     fun cambiarMotivo(texto: String) {
@@ -94,7 +105,7 @@ class FormularioMovimientoViewModel(
         if (actual.enviando) return  // evita enviar dos veces si se pulsa el botón muy rápido
 
         val validacion = validarMovimiento(
-            tipo, actual.cantidad, actual.motivo, stock.stockActual, stock.unidad, soloEnteros
+            tipo, actual.cantidad, actual.motivo, stock.stockActual, stock.unidad, soloEnteros, actual.enGrande
         )
         if (!validacion.esValido || validacion.cantidad == null) {
             _estado.update { it.copy(errorCantidad = validacion.errorCantidad, errorMotivo = validacion.errorMotivo) }

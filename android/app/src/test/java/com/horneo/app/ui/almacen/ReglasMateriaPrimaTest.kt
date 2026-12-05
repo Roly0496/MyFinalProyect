@@ -73,4 +73,15 @@ class ReglasMateriaPrimaTest {
         assertFalse(validarMateriaPrima("a".repeat(101), "0", "0", Unidad.GRAMO).esValido)
         assertTrue(validarMateriaPrima("a".repeat(100), "0", "0", Unidad.GRAMO).esValido)
     }
+
+    @Test
+    fun elStockMinimoSePuedeEscribirEnKilos() {
+        val validacion = validarMateriaPrima("Harina", "5", "0,80", Unidad.GRAMO, minimoEnGrande = true)
+        assertEquals(0, BigDecimal("5000").compareTo(validacion.stockMinimo))
+        // Con unidades no hay kilos: se queda como está aunque llegue minimoEnGrande.
+        val huevos = validarMateriaPrima("Huevos", "5", "0,20", Unidad.UNIDAD, minimoEnGrande = true)
+        assertEquals(0, BigDecimal("5").compareTo(huevos.stockMinimo))
+        // Y el 0 sigue valiendo en kilos.
+        assertTrue(validarMateriaPrima("Sal", "0", "0", Unidad.GRAMO, minimoEnGrande = true).esValido)
+    }
 }

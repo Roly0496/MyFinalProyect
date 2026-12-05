@@ -1,6 +1,7 @@
 package com.horneo.app.ui.almacen
 
 import com.horneo.app.data.remote.Unidad
+import com.horneo.app.ui.aUnidadBase
 import com.horneo.app.ui.formatearCantidad
 import kotlinx.serialization.Serializable
 import java.math.BigDecimal
@@ -27,6 +28,9 @@ enum class TipoFormularioMovimiento(
 // y que los productos se cuentan por unidades enteras.
 @Serializable
 enum class ElementoMovimiento { MATERIA_PRIMA, PRODUCTO }
+
+// En kilos o litros se pueden escribir tres decimales: 1,250 kg son 1250 g, sin decimales.
+const val DECIMALES_EN_GRANDE = 3
 
 // Lee un número escrito por el usuario. Acepta coma o punto como separador decimal, porque en España
 // se escribe con coma pero algunos teclados solo muestran el punto. Devuelve null si no es un número.
@@ -56,8 +60,15 @@ fun validarMovimiento(
     unidad: Unidad,
     // Los productos se cuentan por unidades enteras: no se puede perder medio croissant.
     soloEnteros: Boolean = false,
+    // Si se escribe en kilos o litros en lugar de gramos o mililitros.
+    enGrande: Boolean = false,
 ): ResultadoValidacion {
-    val cantidad = leerCantidad(textoCantidad)
+    val escrita = leerCantidad(textoCantidad)
+    // Decimales que se pueden escribir: en gramos, los dos de la base de datos; en kilos, tres
+    // (1,250 kg = 1250 g), que al pasar a gramos se quedan en ninguno.
+    val decimales = if (enGrande) DECIMALES_EN_GRANDE else 2
+    // Desde aquí, todo en gramos o mililitros, como el stock y como lo guarda el backend.
+    val cantidad = escrita?.let { aUnidadBase(it, enGrande) }
     val errorCantidad = when {
         textoCantidad.isBlank() -> "Escribe la cantidad"
         cantidad == null -> {
@@ -69,7 +80,7 @@ fun validarMovimiento(
         // Va antes que la regla de los dos decimales para que "1.000" también dé este mensaje.
         soloEnteros && cantidad.scale() > 0 -> "Solo unidades enteras, sin decimales"
         // En la base de datos las cantidades tienen dos decimales.
-        cantidad.scale() > 2 -> "Como mucho dos decimales"
+        escrita != null && escrita.scale() > decimales -> if (enGrande) "Como mucho tres decimales" else "Como mucho dos decimales"
         // El backend guarda el stock de los productos en un INT.
         soloEnteros && cantidad > BigDecimal(Int.MAX_VALUE) -> "La cantidad es demasiado grande"
         tipo != TipoFormularioMovimiento.AJUSTE && cantidad.signum() == 0 -> "La cantidad debe ser mayor que 0"

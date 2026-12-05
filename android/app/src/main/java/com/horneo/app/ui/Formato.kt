@@ -13,8 +13,35 @@ import java.util.Locale
 // (12500.00 → "12.500", 0.10 → "0,1"). Como mucho dos decimales, igual que en la base de datos.
 private val formatoCantidad = DecimalFormat("#,##0.##", DecimalFormatSymbols(Locale.forLanguageTag("es-ES")))
 
+// Formato para kilos y litros: hasta tres decimales, porque 1,25 kg son 1250 g exactos.
+private val formatoCantidadGrande = DecimalFormat("#,##0.###", DecimalFormatSymbols(Locale.forLanguageTag("es-ES")))
+
+// Unidad grande de cada unidad base: kilos para los gramos y litros para los mililitros. Las unidades
+// no tienen. Solo sirve para mostrar y escribir: en la base de datos todo sigue en gramos y mililitros.
+val Unidad.simboloGrande: String?
+    get() = when (this) {
+        Unidad.GRAMO -> "kg"
+        Unidad.MILILITRO -> "l"
+        Unidad.UNIDAD -> null
+    }
+
+// Si una cantidad se puede mostrar en kilos o litros sin perder nada: desde 1000 y en gramos enteros.
+// 25000 g → 25 kg, pero 1234,56 ml se queda así (en litros serían 1,23456 l, demasiados decimales).
+fun cabeEnGrande(cantidad: BigDecimal, unidad: Unidad): Boolean =
+    unidad.simboloGrande != null && cantidad.abs() >= MIL && cantidad.stripTrailingZeros().scale() <= 0
+
+// De lo que se escribe en kilos o litros a gramos o mililitros, que es lo que se guarda (1,5 kg → 1500 g).
+// movePointRight solo mueve la coma: 1,250 kg da 1250 y no 1250,000, que tendría más decimales de los
+// que admite la base de datos.
+fun aUnidadBase(cantidad: BigDecimal, enGrande: Boolean): BigDecimal =
+    if (enGrande) cantidad.movePointRight(3) else cantidad
+
+// Al revés, para mostrar o para rellenar un campo en kilos o litros (1500 g → 1,5 kg).
+fun aUnidadGrande(cantidad: BigDecimal): BigDecimal = cantidad.movePointLeft(3)
+
 fun formatearCantidad(cantidad: BigDecimal, unidad: Unidad): String =
-    "${formatoCantidad.format(cantidad)} ${unidad.simbolo}"
+    if (cabeEnGrande(cantidad, unidad)) "${formatoCantidadGrande.format(aUnidadGrande(cantidad))} ${unidad.simboloGrande}"
+    else "${formatoCantidad.format(cantidad)} ${unidad.simbolo}"
 
 // Precios: siempre con dos decimales, como se escriben en euros (1.20 → "1,20 €", 15 → "15,00 €").
 private val formatoPrecio = DecimalFormat("#,##0.00", DecimalFormatSymbols(Locale.forLanguageTag("es-ES")))
@@ -22,13 +49,19 @@ private val formatoPrecio = DecimalFormat("#,##0.00", DecimalFormatSymbols(Local
 fun formatearPrecio(precio: BigDecimal): String = "${formatoPrecio.format(precio)} €"
 
 // Cantidades de los movimientos: siempre con signo, para que se lea si entra o sale stock
-// (1000 → "+1.000 g", -150 → "-150 g"). El cero se muestra sin signo.
+// (1000 → "+1 kg", -150 → "-150 g"). El cero se muestra sin signo.
 private val formatoCantidadConSigno =
     DecimalFormat("+#,##0.##;-#,##0.##", DecimalFormatSymbols(Locale.forLanguageTag("es-ES")))
 
-fun formatearCantidadConSigno(cantidad: BigDecimal, unidad: Unidad): String =
-    if (cantidad.signum() == 0) formatearCantidad(cantidad, unidad)
-    else "${formatoCantidadConSigno.format(cantidad)} ${unidad.simbolo}"
+private val formatoCantidadGrandeConSigno =
+    DecimalFormat("+#,##0.###;-#,##0.###", DecimalFormatSymbols(Locale.forLanguageTag("es-ES")))
+
+fun formatearCantidadConSigno(cantidad: BigDecimal, unidad: Unidad): String = when {
+    cantidad.signum() == 0 -> formatearCantidad(cantidad, unidad)
+    cabeEnGrande(cantidad, unidad) ->
+        "${formatoCantidadGrandeConSigno.format(aUnidadGrande(cantidad))} ${unidad.simboloGrande}"
+    else -> "${formatoCantidadConSigno.format(cantidad)} ${unidad.simbolo}"
+}
 
 // El precio se guarda por unidad base (euros por gramo o por mililitro), pero así es difícil de leer:
 // 0,009 €/g se entiende mejor como 9,00 €/kg. Por eso gramos y mililitros se muestran por kilo y por litro.

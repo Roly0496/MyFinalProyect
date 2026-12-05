@@ -14,6 +14,8 @@ import com.horneo.app.data.remote.MateriaPrimaRespuesta
 import com.horneo.app.data.remote.Unidad
 import com.horneo.app.data.remote.mensajeDeError
 import com.horneo.app.data.repository.MateriaPrimaRepository
+import com.horneo.app.ui.aUnidadGrande
+import com.horneo.app.ui.cabeEnGrande
 import com.horneo.app.ui.navegacion.FormularioMateriaPrimaRuta
 import com.horneo.app.ui.navegacion.NUEVA_MATERIA_PRIMA
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,6 +33,8 @@ data class FormularioMateriaPrimaUiState(
     val unidad: Unidad = Unidad.GRAMO,
     // Los números se guardan como texto, tal cual los escribe el usuario; se leen al validar.
     val stockMinimo: String = "",
+    // Si el stock mínimo se escribe en kilos o litros. Por defecto sí, como la unidad (gramos).
+    val minimoEnGrande: Boolean = true,
     // Precio por kilo, por litro o por unidad (ver ReglasMateriaPrima).
     val precio: String = "",
     val validacion: ValidacionMateriaPrima = ValidacionMateriaPrima(),
@@ -72,7 +76,14 @@ class FormularioMateriaPrimaViewModel(
                             cargando = false,
                             nombre = materiaPrima.nombre,
                             unidad = materiaPrima.unidad,
-                            stockMinimo = textoParaEditar(materiaPrima.stockMinimo),
+                            // En kilos si se puede mostrar así sin perder nada (5000 g → «5» kg);
+                            // si no, en gramos (500 g, o 0).
+                            minimoEnGrande = cabeEnGrande(materiaPrima.stockMinimo, materiaPrima.unidad),
+                            stockMinimo = if (cabeEnGrande(materiaPrima.stockMinimo, materiaPrima.unidad)) {
+                                textoParaEditar(aUnidadGrande(materiaPrima.stockMinimo))
+                            } else {
+                                textoParaEditar(materiaPrima.stockMinimo)
+                            },
                             // Este formulario solo lo abre el administrador, que siempre recibe el precio.
                             precio = materiaPrima.precioUnitario
                                 ?.let { textoParaEditar(precioParaMostrar(it, materiaPrima.unidad)) }
@@ -102,6 +113,12 @@ class FormularioMateriaPrimaViewModel(
         }
     }
 
+    fun cambiarMinimoEnGrande(enGrande: Boolean) {
+        _estado.update {
+            it.copy(minimoEnGrande = enGrande, validacion = it.validacion.copy(errorStockMinimo = null), errorEnvio = null)
+        }
+    }
+
     fun cambiarPrecio(texto: String) {
         _estado.update { it.copy(precio = texto, validacion = it.validacion.copy(errorPrecio = null), errorEnvio = null) }
     }
@@ -110,7 +127,9 @@ class FormularioMateriaPrimaViewModel(
         val actual = _estado.value
         if (actual.enviando) return  // evita enviar dos veces si se pulsa el botón muy rápido
 
-        val validacion = validarMateriaPrima(actual.nombre, actual.stockMinimo, actual.precio, actual.unidad)
+        val validacion = validarMateriaPrima(
+            actual.nombre, actual.stockMinimo, actual.precio, actual.unidad, actual.minimoEnGrande
+        )
         val stockMinimo = validacion.stockMinimo
         val precioUnitario = validacion.precioUnitario
         if (!validacion.esValido || stockMinimo == null || precioUnitario == null) {

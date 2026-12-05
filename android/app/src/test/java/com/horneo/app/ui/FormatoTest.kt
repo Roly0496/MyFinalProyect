@@ -11,7 +11,24 @@ class FormatoTest {
 
     @Test
     fun usaPuntoParaLosMiles() {
-        assertEquals("12.500 g", formatearCantidad(BigDecimal("12500.00"), Unidad.GRAMO))
+        assertEquals("1.234,56 ml", formatearCantidad(BigDecimal("1234.56"), Unidad.MILILITRO))
+        assertEquals("12.500 ud", formatearCantidad(BigDecimal("12500"), Unidad.UNIDAD))
+    }
+
+    @Test
+    fun desdeMilGramosSeMuestraEnKilosYLitros() {
+        assertEquals("12,5 kg", formatearCantidad(BigDecimal("12500.00"), Unidad.GRAMO))
+        assertEquals("1 l", formatearCantidad(BigDecimal("1000"), Unidad.MILILITRO))
+        assertEquals("1,25 kg", formatearCantidad(BigDecimal("1250"), Unidad.GRAMO))
+        assertEquals("12.500 kg", formatearCantidad(BigDecimal("12500000"), Unidad.GRAMO))
+        // Por debajo de mil, en gramos.
+        assertEquals("999 g", formatearCantidad(BigDecimal("999"), Unidad.GRAMO))
+    }
+
+    @Test
+    fun conDecimalesDeGramoSeQuedaEnGramosParaNoRedondear() {
+        // En kilos serían 1,2345 kg: más decimales de los que se muestran.
+        assertEquals("1.234,5 g", formatearCantidad(BigDecimal("1234.50"), Unidad.GRAMO))
     }
 
     @Test
@@ -22,7 +39,7 @@ class FormatoTest {
 
     @Test
     fun usaComaParaLosDecimales() {
-        assertEquals("1.234,56 ml", formatearCantidad(BigDecimal("1234.56"), Unidad.MILILITRO))
+        assertEquals("12,5 ml", formatearCantidad(BigDecimal("12.50"), Unidad.MILILITRO))
     }
 
     @Test
@@ -34,7 +51,8 @@ class FormatoTest {
 
     @Test
     fun lasCantidadesDeLosMovimientosLlevanSigno() {
-        assertEquals("+1.000 g", formatearCantidadConSigno(BigDecimal("1000.00"), Unidad.GRAMO))
+        assertEquals("+1 kg", formatearCantidadConSigno(BigDecimal("1000.00"), Unidad.GRAMO))
+        assertEquals("-2,5 l", formatearCantidadConSigno(BigDecimal("-2500"), Unidad.MILILITRO))
         assertEquals("-150 g", formatearCantidadConSigno(BigDecimal("-150.00"), Unidad.GRAMO))
         assertEquals("0 ud", formatearCantidadConSigno(BigDecimal("0.00"), Unidad.UNIDAD))
     }

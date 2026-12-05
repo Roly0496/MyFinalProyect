@@ -4,6 +4,7 @@ import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -49,6 +50,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.horneo.app.R
 import com.horneo.app.data.remote.MateriaPrimaRespuesta
 import com.horneo.app.data.remote.Unidad
+import com.horneo.app.ui.componentes.SelectorUnidadGrande
+import com.horneo.app.ui.simboloGrande
 
 // Alta y edición de una materia prima (solo administrador). Como en Usuarios, la misma pantalla
 // sirve para las dos cosas; al editar, la unidad se ve pero no se puede cambiar.
@@ -113,6 +116,7 @@ fun FormularioMateriaPrimaScreen(
                 onNombre = viewModel::cambiarNombre,
                 onUnidad = viewModel::cambiarUnidad,
                 onStockMinimo = viewModel::cambiarStockMinimo,
+                onMinimoEnGrande = viewModel::cambiarMinimoEnGrande,
                 onPrecio = viewModel::cambiarPrecio,
                 onGuardar = viewModel::guardar,
                 onDesactivar = viewModel::desactivar,
@@ -129,6 +133,7 @@ private fun CamposMateriaPrima(
     onNombre: (String) -> Unit,
     onUnidad: (Unidad) -> Unit,
     onStockMinimo: (String) -> Unit,
+    onMinimoEnGrande: (Boolean) -> Unit,
     onPrecio: (String) -> Unit,
     onGuardar: () -> Unit,
     onDesactivar: () -> Unit,
@@ -177,22 +182,27 @@ private fun CamposMateriaPrima(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        OutlinedTextField(
-            value = estado.stockMinimo,
-            onValueChange = onStockMinimo,
-            label = { Text("Stock mínimo") },
-            // La unidad al lado, fija, como en el formulario de movimientos.
-            suffix = { Text(unidad.simbolo) },
-            singleLine = true,
-            isError = estado.validacion.errorStockMinimo != null,
-            supportingText = {
-                Text(estado.validacion.errorStockMinimo ?: "Por debajo de esta cantidad saldrá «Bajo mínimo».")
-            },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp)
-        )
+        // Como en el formulario de movimientos: el número y, al lado, si va en g o en kg.
+        val minimoEnGrande = estado.minimoEnGrande && unidad.simboloGrande != null
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(top = 8.dp)
+        ) {
+            OutlinedTextField(
+                value = estado.stockMinimo,
+                onValueChange = onStockMinimo,
+                label = { Text("Stock mínimo") },
+                suffix = { Text(if (minimoEnGrande) unidad.simboloGrande.orEmpty() else unidad.simbolo) },
+                singleLine = true,
+                isError = estado.validacion.errorStockMinimo != null,
+                supportingText = {
+                    Text(estado.validacion.errorStockMinimo ?: "Por debajo de esta cantidad saldrá «Bajo mínimo».")
+                },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
+                modifier = Modifier.weight(1f)
+            )
+            SelectorUnidadGrande(unidad, estado.minimoEnGrande, onMinimoEnGrande, Modifier.padding(top = 8.dp))
+        }
 
         OutlinedTextField(
             value = estado.precio,
