@@ -23,6 +23,7 @@ import androidx.navigation.toRoute
 import com.horneo.app.data.local.Sesion
 import com.horneo.app.data.remote.Rol
 import com.horneo.app.ui.almacen.AlmacenScreen
+import com.horneo.app.ui.almacen.ProductosDesactivadosScreen
 import com.horneo.app.ui.almacen.DetalleMateriaPrimaScreen
 import com.horneo.app.ui.almacen.DetalleProductoScreen
 import com.horneo.app.ui.almacen.ElementoMovimiento
@@ -156,8 +157,12 @@ fun PantallaPrincipal(sesion: Sesion, modifier: Modifier = Modifier) {
                         onCuenta = abrirCuenta,
                         esAdmin = sesion.rol == Rol.ADMIN,
                         onNuevaMateriaPrima = { navController.navigate(FormularioMateriaPrimaRuta()) },
-                        onNuevoProducto = { navController.navigate(FormularioProductoRuta()) }
+                        onNuevoProducto = { navController.navigate(FormularioProductoRuta()) },
+                        onProductosDesactivados = { navController.navigate(ProductosDesactivadosRuta) }
                     )
+                }
+                composable<ProductosDesactivadosRuta> {
+                    ProductosDesactivadosScreen(onVolver = { navController.popBackStack() })
                 }
                 composable<DetalleMateriaPrimaRuta> { entrada ->
                     // toRoute convierte la entrada de navegación en la ruta con sus datos (id y nombre).

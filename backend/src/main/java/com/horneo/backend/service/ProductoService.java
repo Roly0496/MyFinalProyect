@@ -39,6 +39,12 @@ public class ProductoService {
 		return productoRepository.findByTipoAndActivoTrueOrderByNombreAsc(tipo);
 	}
 
+	// Para que el administrador pueda volver a activarlos: si no, un producto desactivado por error
+	// no se podría recuperar ni crear otra vez (el nombre sigue ocupado).
+	public List<Producto> listarDesactivados() {
+		return productoRepository.findByActivoFalseOrderByNombreAsc();
+	}
+
 	public Producto obtener(Long id) {
 		return productoRepository.findById(id)
 				.orElseThrow(() -> new RecursoNoEncontradoException("No existe el producto con id " + id));
@@ -47,9 +53,7 @@ public class ProductoService {
 	@Transactional
 	public Producto crear(String nombre, TipoProducto tipo, BigDecimal precioVenta, BigDecimal precioCompra) {
 		String nombreLimpio = nombre.trim();
-		if (productoRepository.existsByNombre(nombreLimpio)) {
-			throw new ReglaNegocioException("Ya existe un producto llamado " + nombreLimpio);
-		}
+		comprobarNombreLibre(nombreLimpio, null);
 		validarPrecioCompra(tipo, precioCompra);
 		Producto producto = new Producto(nombreLimpio, tipo, precioVenta);
 		producto.setPrecioCompra(precioCompra);
@@ -60,12 +64,7 @@ public class ProductoService {
 	public Producto actualizar(Long id, String nombre, BigDecimal precioVenta, BigDecimal precioCompra) {
 		Producto producto = obtener(id);
 		String nombreLimpio = nombre.trim();
-		boolean nombreUsadoPorOtro = productoRepository.findByNombre(nombreLimpio)
-				.filter(otro -> !otro.getId().equals(id))
-				.isPresent();
-		if (nombreUsadoPorOtro) {
-			throw new ReglaNegocioException("Ya existe un producto llamado " + nombreLimpio);
-		}
+		comprobarNombreLibre(nombreLimpio, id);
 		validarPrecioCompra(producto.getTipo(), precioCompra);
 		producto.setNombre(nombreLimpio);
 		producto.setPrecioVenta(precioVenta);
@@ -73,10 +72,32 @@ public class ProductoService {
 		return producto;
 	}
 
+	// El nombre no se puede repetir, tampoco con un producto desactivado. En ese caso se dice dónde
+	// encontrarlo: no sale en la lista y el usuario no sabría que existe. idPropio es null al crear;
+	// al editar, el producto que se edita puede conservar su nombre.
+	private void comprobarNombreLibre(String nombre, Long idPropio) {
+		productoRepository.findByNombre(nombre)
+				.filter(otro -> !otro.getId().equals(idPropio))
+				.ifPresent(otro -> {
+					throw new ReglaNegocioException(otro.isActivo()
+							? "Ya existe un producto llamado " + nombre
+							: "Ya existe un producto llamado " + nombre
+									+ ", pero está desactivado. Puedes activarlo desde Productos desactivados.");
+				});
+	}
+
 	@Transactional
 	public void desactivar(Long id) {
 		Producto producto = obtener(id);
 		producto.setActivo(false);
+	}
+
+	// Vuelve a aparecer en las listas y se puede vender y producir otra vez, con el stock, los precios
+	// y la receta que tenía (desactivar no borra nada).
+	@Transactional
+	public void activar(Long id) {
+		Producto producto = obtener(id);
+		producto.setActivo(true);
 	}
 
 	public List<Ingrediente> obtenerReceta(Long productoId) {

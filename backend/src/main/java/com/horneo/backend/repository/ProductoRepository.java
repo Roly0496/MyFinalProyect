@@ -12,9 +12,9 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
 
 	Optional<Producto> findByNombre(String nombre);
 
-	boolean existsByNombre(String nombre);
-
 	List<Producto> findByActivoTrueOrderByNombreAsc();
 
 	List<Producto> findByTipoAndActivoTrueOrderByNombreAsc(TipoProducto tipo);
+
+	List<Producto> findByActivoFalseOrderByNombreAsc();
 }

@@ -57,6 +57,15 @@ public class ProductoController {
 				.toList();
 	}
 
+	// Ruta fija: Spring la elige antes que /{id}, así que "desactivados" no se toma por un id.
+	@GetMapping("/desactivados")
+	@SoloAdmin
+	public List<ProductoRespuesta> listarDesactivados() {
+		return productoService.listarDesactivados().stream()
+				.map(ProductoRespuesta::de)
+				.toList();
+	}
+
 	@GetMapping("/{id}")
 	public ProductoRespuesta obtener(@PathVariable Long id,
 			@RequestAttribute(AutenticacionInterceptor.ATRIBUTO_USUARIO) Usuario usuario) {
@@ -91,6 +100,14 @@ public class ProductoController {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	public void desactivar(@PathVariable Long id) {
 		productoService.desactivar(id);
+	}
+
+	// Como en usuarios: DELETE desactiva y POST .../activar lo deshace.
+	@PostMapping("/{id}/activar")
+	@SoloAdmin
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void activar(@PathVariable Long id) {
+		productoService.activar(id);
 	}
 
 	@GetMapping("/{id}/receta")

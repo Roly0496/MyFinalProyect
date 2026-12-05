@@ -14,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,6 +51,7 @@ fun AlmacenScreen(
     esAdmin: Boolean,
     onNuevaMateriaPrima: () -> Unit,
     onNuevoProducto: () -> Unit,
+    onProductosDesactivados: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: AlmacenViewModel = viewModel(factory = AlmacenViewModel.Factory)
 ) {
@@ -97,6 +99,17 @@ fun AlmacenScreen(
                     onReintentar = viewModel::cargarProductos,
                     clave = { it.id },
                     margenInferior = margenInferior,
+                    // Al final de la lista, donde lo buscaría quien no encuentra un producto.
+                    pie = if (esAdmin) {
+                        {
+                            TextButton(
+                                onClick = onProductosDesactivados,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+                            ) { Text("Ver productos desactivados") }
+                        }
+                    } else {
+                        null
+                    },
                 ) { producto -> FilaProducto(producto, onClick = { onProductoClick(producto) }) }
             }
 

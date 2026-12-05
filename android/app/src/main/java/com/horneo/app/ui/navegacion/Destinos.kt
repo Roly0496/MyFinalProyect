@@ -50,6 +50,10 @@ data class FormularioProductoRuta(val id: Long = NUEVO_PRODUCTO)
 
 const val NUEVO_PRODUCTO = -1L
 
+// Productos desactivados, para activarlos otra vez (solo administrador).
+@Serializable
+data object ProductosDesactivadosRuta
+
 // Añadir un ingrediente a la receta (ingredienteId = NUEVO_INGREDIENTE) o cambiar uno que ya está.
 // Lleva el nombre del producto para el título, como el formulario de movimientos.
 @Serializable

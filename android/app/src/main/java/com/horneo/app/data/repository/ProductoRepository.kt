@@ -49,6 +49,10 @@ class ProductoRepository(private val api: HorneoApi) {
 
     suspend fun desactivar(id: Long): Result<Unit> = runCatching { api.desactivarProducto(id) }
 
+    suspend fun listarDesactivados(): Result<List<ProductoRespuesta>> = runCatching { api.productosDesactivados() }
+
+    suspend fun activar(id: Long): Result<Unit> = runCatching { api.activarProducto(id) }
+
     // Receta (solo elaborados y solo administrador). Las cantidades son por unidad de producto.
     suspend fun agregarIngrediente(productoId: Long, materiaPrimaId: Long, cantidad: BigDecimal): Result<IngredienteRespuesta> =
         runCatching { api.agregarIngrediente(productoId, AgregarIngredientePeticion(materiaPrimaId, cantidad)) }

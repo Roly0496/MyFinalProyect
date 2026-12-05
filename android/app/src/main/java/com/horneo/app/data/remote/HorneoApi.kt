@@ -90,6 +90,14 @@ interface HorneoApi {
     @DELETE("api/productos/{id}")
     suspend fun desactivarProducto(@Path("id") id: Long)
 
+    // Los desactivados no salen en api/productos: se piden aparte para poder activarlos otra vez.
+    @GET("api/productos/desactivados")
+    suspend fun productosDesactivados(): List<ProductoRespuesta>
+
+    // Responde 204 sin cuerpo, como desactivar.
+    @POST("api/productos/{id}/activar")
+    suspend fun activarProducto(@Path("id") id: Long)
+
     @POST("api/productos/{id}/receta")
     suspend fun agregarIngrediente(
         @Path("id") productoId: Long,

@@ -38,6 +38,8 @@ fun <T> ContenidoLista(
     modifier: Modifier = Modifier,
     // Espacio extra al final de la lista, por ejemplo para que un botón flotante no tape la última fila.
     margenInferior: PaddingValues = PaddingValues(),
+    // Algo que va después de la última fila (por ejemplo, un enlace). También sale con la lista vacía.
+    pie: (@Composable () -> Unit)? = null,
     fila: @Composable (T) -> Unit,
 ) {
     when (estado) {
@@ -58,8 +60,13 @@ fun <T> ContenidoLista(
 
         is ListaUiState.Listo ->
             if (estado.elementos.isEmpty()) {
-                Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Column(
+                    modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
                     Text(textoVacio, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    pie?.invoke()
                 }
             } else {
                 // LazyColumn solo dibuja las filas visibles en pantalla (como un RecyclerView).
@@ -67,6 +74,9 @@ fun <T> ContenidoLista(
                     items(estado.elementos, key = clave) { elemento ->
                         fila(elemento)
                         HorizontalDivider()
+                    }
+                    if (pie != null) {
+                        item { pie() }
                     }
                 }
             }
