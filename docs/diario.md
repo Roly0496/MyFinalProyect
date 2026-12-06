@@ -1565,8 +1565,41 @@ el stock mínimo 0, cómo funciona «Desactivar producto» y dónde se ven las p
   usuarios; antes se comprobó que no había cambios hechos desde la carga anterior. Ahora: 5.448 ventas;
   ese día, 57 ventas y 154,90 €.
 
+- Revisión en el emulador con los datos cargados: Inicio (avisos, producción y caja), Ventas, un ticket de
+  hace 23 días con el croissant a 1,20 € y «Venta #…» desde el historial, que abre el ticket y vuelve
+  atrás con la X.
+
+### Despliegue con Docker Compose
+- Opciones comparadas (para la memoria):
+  | Opción | Ventajas | Inconvenientes |
+  |---|---|---|
+  | En local (como en desarrollo) | Sin coste ni pasos nuevos; no depende de internet. | Hay que instalar Java y MySQL a mano en cada máquina; solo funciona en ese ordenador. |
+  | Docker Compose | Servidor y base de datos con un solo comando, iguales en cualquier máquina; sirve para un servidor propio o en la nube. | Hay que instalar Docker; las imágenes ocupan espacio (unos 590 MB la del servidor). |
+  | Servidor en la nube | La app funciona en cualquier móvil sin el portátil. | Coste mensual, HTTPS obligatorio, cambiar la dirección de la app y depender de internet el día de la defensa. |
+- **Decisión:** Docker Compose como forma de desplegar el servidor, **sin cambiar la defensa**: la demo se
+  sigue haciendo en local, como hasta ahora. Docker queda como «así se instalaría en un servidor».
+- `backend/Dockerfile`, en dos etapas: con el JDK se compila el `.jar` y la imagen final solo lleva el
+  JRE y el `.jar` (sin código fuente ni Maven). Primero se copian `pom.xml` y el wrapper y se descargan
+  las dependencias, y después el código: Docker guarda cada paso en caché y, si solo cambia el código, no
+  vuelve a descargar las dependencias (la segunda compilación tardó 2 segundos). Se ejecuta con un
+  usuario sin privilegios (`horneo`).
+- `docker-compose.yml`: MySQL 8.4 y el servidor. El servidor espera a que MySQL responda
+  (`healthcheck` + `depends_on: service_healthy`). MySQL no publica su puerto: solo lo ve el servidor y no
+  choca con el MySQL instalado en el ordenador. Los datos van en un volumen.
+- Las contraseñas van en `.env` (fuera de Git; en el repositorio solo `.env.example`) y llegan al servidor
+  como variables de entorno. Spring las traduce solas a las mismas propiedades de `secrets.properties`
+  (`HORNEO_JWT_SECRETO` → `horneo.jwt.secreto`), así que no hubo que cambiar el código.
+- **Problema: hora en UTC.** El registro del servidor mostraba las 13:13 cuando eran las 14:13: dentro del
+  contenedor no hay zona horaria y se usa UTC. Como las ventas y movimientos se guardan con la hora del
+  servidor, una venta de las 9:00 se habría guardado a las 8:00 y «hoy» empezaría una hora tarde.
+  **Solución:** `TZ: Europe/Madrid` en los dos contenedores.
+- Al instalar Docker Desktop, `docker compose` no existía hasta abrir la aplicación por primera vez (ahí
+  se termina de configurar).
+- Pruebas: la configuración es válida; Flyway creó las tablas en la base de datos nueva; se creó el
+  administrador con la contraseña de `.env`; login y peticiones con la API; la app del emulador se
+  conectó sin cambios (la sesión anterior no valía en la base de datos nueva y volvió sola al login);
+  y una materia prima creada siguió ahí después de `docker compose down` y `up -d`.
+
 ### Pendiente
-- Probar en el emulador «Venta #…» desde el historial.
 - Ensayar el recorrido y grabar el vídeo de reserva.
-- Decidir si se hace el despliegue con Docker Compose o solo se comparan opciones en la memoria.
 - Memoria y presentación.

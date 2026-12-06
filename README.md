@@ -20,7 +20,7 @@ Proyecto final del Ciclo Superior de Desarrollo de Aplicaciones Multiplataforma 
 | --- | --- |
 | `backend/` | API REST con Java 21 y Spring Boot. Incluye las migraciones de la base de datos y los datos de ejemplo. |
 | `android/` | Aplicación Android con Kotlin y Jetpack Compose. |
-| `docs/` | Diario del proyecto y modelo entidad-relación. |
+| `docs/` | Diario del proyecto, modelo entidad-relación y guía de pantallas. |
 
 ## Tecnologías
 
@@ -28,6 +28,7 @@ Proyecto final del Ciclo Superior de Desarrollo de Aplicaciones Multiplataforma 
 - **Servidor:** Java 21, Spring Boot, Spring Data JPA y autenticación con JWT.
 - **Aplicación:** Kotlin, Jetpack Compose con Material 3, Retrofit y kotlinx.serialization.
 - **Pruebas:** JUnit en el servidor y en la aplicación; Postman para probar la API a mano.
+- **Despliegue:** Docker y Docker Compose (servidor y base de datos en contenedores).
 
 ## Puesta en marcha
 
@@ -70,11 +71,36 @@ mysql -u horneo -p horneo < datos-ejemplo.sql
 
 Se ejecuta una sola vez, sobre una base de datos sin materias primas ni productos.
 
+Para tener además actividad realista (seis semanas de ventas, producciones, pedidos y mermas), está
+`backend/demo/datos-demo.sql`, generado con `backend/demo/generar_datos_demo.py`. Se carga una vez con
+todas las tablas vacías salvo `usuario`: lo que hace la dueña queda a nombre del administrador que ya
+existe y se añaden cuatro empleados.
+
 ### 4. Aplicación Android
 
 Abre la carpeta `android/` en Android Studio y ejecútala en un emulador. La aplicación busca el servidor en `http://10.0.2.2:8080/`, que es la dirección con la que el emulador ve el ordenador donde corre. Entra con el usuario administrador que has definido en `secrets.properties`.
 
 Requiere Android 8.0 (API 26) o superior.
+
+## Despliegue con Docker
+
+Para instalar el servidor en otra máquina (por ejemplo, un servidor de la panadería o en la nube) no
+hace falta instalar Java ni MySQL: con Docker, el servidor y la base de datos se arrancan con un solo
+comando, cada uno en su contenedor.
+
+```bash
+cp .env.example .env      # y escribe las contraseñas (este archivo no se sube al repositorio)
+docker compose up -d --build
+```
+
+- `backend/Dockerfile` construye la imagen del servidor en dos etapas: compila con el JDK y deja en la
+  imagen final solo el JRE y el `.jar`. Se ejecuta con un usuario sin privilegios.
+- `docker-compose.yml` arranca MySQL 8.4 y el servidor. El servidor espera a que la base de datos
+  responda, Flyway crea las tablas y se crea el administrador con los datos de `.env`.
+- MySQL no se publica fuera de Docker: solo lo ve el servidor. Los datos se guardan en el volumen
+  `datos-mysql` y se conservan al parar y volver a arrancar (`docker compose down` / `up -d`).
+- La API queda en `http://localhost:8080`, igual que en desarrollo, así que la aplicación se conecta sin
+  cambios. Si el servidor de desarrollo está en marcha, hay que pararlo antes (usan el mismo puerto).
 
 ## Pruebas
 
@@ -90,6 +116,7 @@ cd android && ./gradlew test
 
 - [Diario del proyecto](docs/diario.md): lo que se hizo cada día, las decisiones tomadas y los problemas encontrados.
 - [Modelo entidad-relación](docs/diagramas/modelo-er.md).
+- [Guía de pantallas](docs/guia-pantallas.md): cómo llegar a cada pantalla y qué puede hacer cada rol.
 
 ## Autor
 
