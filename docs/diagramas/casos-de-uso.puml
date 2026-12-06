@@ -1,0 +1,65 @@
+@startuml casos-de-uso
+' Diagrama de casos de uso de Horneo (PlantUML).
+' Para volver a generar la imagen:
+'   docker run --rm -v "$PWD:/data" -w /data plantuml/plantuml -tpng casos-de-uso.puml
+
+' En «left to right direction» PlantUML apila los casos de uso de abajo arriba, así que se
+' declaran en orden inverso para que «Iniciar sesión» quede arriba.
+left to right direction
+skinparam dpi 200
+skinparam shadowing false
+skinparam defaultFontName "Helvetica"
+skinparam defaultFontSize 14
+skinparam actorStyle default
+skinparam usecase {
+  BackgroundColor #F3F3F3
+  BorderColor #555555
+}
+skinparam rectangle {
+  BorderColor #555555
+}
+skinparam ArrowColor #444444
+
+actor "Empleado" as EMP
+actor "Administrador" as ADM
+
+rectangle "Horneo" {
+  usecase "Gestionar usuarios" as A5
+  usecase "Consultar costes\ny márgenes" as A4
+  usecase "Gestionar recetas" as A3
+  usecase "Gestionar materias primas y productos\n(crear, editar, desactivar y reactivar)" as A2
+  usecase "Ajustar existencias\ntras un recuento" as A1
+
+  usecase "Cambiar la contraseña propia" as U10
+  usecase "Consultar la caja del día" as U9
+  usecase "Consultar producciones\ny tiques" as U8
+  usecase "Registrar una venta" as U7
+  usecase "Registrar una producción" as U6
+  usecase "Registrar una merma" as U5
+  usecase "Registrar una entrada" as U4
+  usecase "Consultar el historial\nde movimientos" as U3
+  usecase "Consultar el almacén" as U2
+  usecase "Iniciar sesión" as U1
+}
+
+EMP -- U10
+EMP -- U9
+EMP -- U8
+EMP -- U7
+EMP -- U6
+EMP -- U5
+EMP -- U4
+EMP -- U3
+EMP -- U2
+EMP -- U1
+
+A5 -- ADM
+A4 -- ADM
+A3 -- ADM
+A2 -- ADM
+A1 -- ADM
+
+' Generalización: el administrador hereda todos los casos de uso del empleado.
+EMP <|-- ADM
+
+@enduml
