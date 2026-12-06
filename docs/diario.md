@@ -1492,3 +1492,74 @@ el stock mínimo 0, cómo funciona «Desactivar producto» y dónde se ven las p
 - Decidir si se hace el despliegue con Docker Compose o solo se comparan opciones en la memoria.
 - Repaso general de la app como administrador y como empleado.
 - Memoria y presentación.
+
+## 06/12/2026
+
+### «Venta #…» del historial abre el ticket
+- Igual que «Producción #…», la fila de una venta en el historial de una materia prima o de un
+  producto abre ahora su ticket.
+- **Decisión:** nueva ruta `TicketDesdeHistorialRuta`, fuera de las pestañas, en lugar de abrir la
+  `TicketRuta` de Ventas. Si se abriera esa, la barra marcaría Ventas aunque Atrás volviera al
+  Almacén (el mismo problema que en Inicio y en el detalle de producción).
+- `TicketViewModel` leía el id con `toRoute<TicketRuta>()`, que solo vale para una ruta. Ahora lo lee
+  por su nombre (`savedStateHandle["ventaId"]`), que es el mismo en las dos.
+- Se abre sin el botón «Nueva venta», que solo tiene sentido al acabar de cobrar.
+
+### Guía de pantallas
+- `docs/guia-pantallas.md`: cómo llegar a cada pantalla, qué rol la ve y qué se hace en ella, con un
+  mapa y un recorrido para la demostración. Sirve de base para el manual de usuario de la memoria.
+
+### Imágenes de productos: línea futura
+- Se valoró poner una foto a cada producto (en materias primas no aporta nada). Hace falta una
+  migración, subir y servir archivos en el backend y elegir y mostrar la foto en la app. Se deja para
+  la sección de líneas futuras de la memoria.
+
+### Datos con actividad simulada
+- Objetivo: tener datos realistas para la defensa y para seguir trabajando con ellos.
+- Generador `backend/demo/generar_datos_demo.py`: simula seis semanas de la panadería día a día y escribe
+  `backend/demo/datos-demo.sql`.
+  - **Semilla fija**: el azar sale siempre igual; dos ejecuciones dan el mismo archivo byte a byte.
+  - **Fechas relativas** en el SQL: `TIMESTAMP(CURDATE() - INTERVAL 3 DAY, '08:15:00')`. MySQL las calcula
+    al cargarlo, así que la actividad termina el día de la carga.
+  - Respeta las reglas del backend: no produce sin materias primas, no vende sin stock y todo cambio de
+    stock es un movimiento. Al final comprueba que el stock de cada elemento es la suma de sus
+    movimientos y que el total de cada venta es la suma de sus líneas.
+  - Historia: pedidos al proveedor dos veces por semana (motivo «Albarán nº»), pan sobrante cada noche
+    y bollería caducada como mermas, recuento semanal (ajustes), el croissant sube de 1,20 € a 1,30 € a
+    mitad (los tickets antiguos conservan su precio), la Ensaimada se deja de hacer y la empleada Noa
+    deja de trabajar. En el último pedido el proveedor no sirve mantequilla ni huevos, para que haya
+    avisos de «Bajo mínimo» en Inicio.
+- **Problema 1: el historial podía enseñar stock negativo.** Algunas operaciones se aplicaban en la
+  simulación en un orden distinto al de su hora (la reposición de bebidas se aplicaba antes de las
+  ventas, pero tenía hora 8:45, después de las primeras ventas). Se añadió una comprobación que recorre
+  los movimientos por orden de fecha, como el historial, y la encontró. Solución: cada operación a una
+  hora coherente con el orden de la simulación (la reposición, a las 7:15, antes de abrir).
+- **Problema 2: la panadería se quedaba sin nada.** Los mínimos puestos a ojo eran de medio día de
+  consumo (harina T55: mínimo 10 kg y gasto de 21,8 kg al día), así que había siete materias primas bajo
+  mínimo y casi no se podía vender. Solución: calcular el consumo diario con las recetas, poner mínimos
+  de unos tres días y pedir dos veces por semana cuando quedan menos de seis días.
+- **Decisiones descartadas, por complicadas para el día de la defensa:** primero una base de datos
+  aparte (`horneo_demo`) con un perfil de Spring `demo`, y después un script para recargar la demo antes
+  de cada ensayo. Las dos funcionaban, pero añadían pasos que pueden fallar ese día. **Decisión final:**
+  cargar los datos una sola vez en la base de datos de trabajo y seguir trabajando sobre ellos.
+- Carga (06/12/2026):
+  - Antes, copia de seguridad con `mysqldump` en `backend/demo/copia-datos-propios.sql` (fuera de Git:
+    tiene datos y contraseñas cifradas). Hizo falta `--no-tablespaces` (sin él, MySQL 8 pide un permiso
+    que el usuario `horneo` no tiene) y `--set-gtid-purged=OFF` (para que la copia se pueda restaurar
+    sin permisos de administrador).
+  - Se vaciaron todas las tablas **salvo `usuario`** y `flyway_schema_history`, para seguir entrando con
+    el mismo usuario y que Flyway no note nada.
+  - Lo que hace la dueña en la simulación queda a nombre del administrador que ya existía (el SQL lo
+    busca: `SET @admin := (SELECT id FROM usuario WHERE rol = 'ADMIN' ...)`). Se añadieron los empleados
+    brais, sara, iago y noa (desactivada), con la contraseña horneo2026.
+  - **Problema:** el primer intento de vaciar las tablas falló sin borrar nada. La terminal es zsh, que
+    no separa en palabras una variable sin comillas como hace bash, así que la lista de tablas llegó a
+    MySQL como un solo nombre. Se repitió con bash.
+  - Resultado: 5.397 ventas, 375 producciones y unos 10.000 movimientos; ese día, 54 ventas y 190,80 €.
+
+### Pendiente
+- Revisar los datos cargados en el emulador.
+- Probar en el emulador «Venta #…» desde el historial.
+- Ensayar el recorrido y grabar el vídeo de reserva.
+- Decidir si se hace el despliegue con Docker Compose o solo se comparan opciones en la memoria.
+- Memoria y presentación.
