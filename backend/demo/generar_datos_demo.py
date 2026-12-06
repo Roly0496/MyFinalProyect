@@ -66,7 +66,9 @@ MATERIAS = {
     "Azúcar":              (4, "GRAMO", 7500, "0.001100", 10000, True),
     "Sal":                 (5, "GRAMO", 1500, "0.000400", 5000, True),
     "Levadura fresca":     (6, "GRAMO", 1500, "0.004500", 1000, True),
-    "Huevos":              (7, "UNIDAD", 100, "0.220000", 180, True),
+    # Huevo líquido en briks de 1 kg, como en los obradores: en gramos, las recetas no gastan fracciones
+    # de huevo (con huevos enteros saldría un stock de «74,4 ud»). 1 huevo son unos 50 g.
+    "Huevo líquido pasteurizado": (7, "GRAMO", 5000, "0.004200", 1000, True),
     "Leche entera":        (8, "MILILITRO", 3000, "0.000950", 12000, True),
     "Chocolate negro":     (9, "GRAMO", 2000, "0.012000", 5000, True),
     "Almendra molida":     (10, "GRAMO", 2000, "0.011000", 5000, True),
@@ -103,24 +105,24 @@ RECETAS = {
     "Barra de pan": {"Harina de trigo T55": 180, "Sal": 3.5, "Levadura fresca": 3},
     "Hogaza gallega": {"Harina de fuerza": 450, "Sal": 9, "Levadura fresca": 6},
     "Croissant": {"Harina de fuerza": 45, "Mantequilla": 25, "Azúcar": 6, "Leche entera": 12,
-                  "Huevos": 0.1, "Levadura fresca": 2, "Sal": 1},
+                  "Huevo líquido pasteurizado": 5, "Levadura fresca": 2, "Sal": 1},
     "Napolitana de chocolate": {"Harina de fuerza": 50, "Mantequilla": 25, "Chocolate negro": 12,
-                                "Azúcar": 6, "Levadura fresca": 2, "Huevos": 0.1},
-    "Magdalena": {"Harina de trigo T55": 25, "Azúcar": 20, "Huevos": 0.4, "Aceite de oliva": 20,
+                                "Azúcar": 6, "Levadura fresca": 2, "Huevo líquido pasteurizado": 5},
+    "Magdalena": {"Harina de trigo T55": 25, "Azúcar": 20, "Huevo líquido pasteurizado": 20, "Aceite de oliva": 20,
                   "Leche entera": 10},
     "Palmera": {"Harina de trigo T55": 40, "Mantequilla": 30, "Azúcar": 15},
-    "Brownie": {"Chocolate negro": 30, "Mantequilla": 20, "Azúcar": 25, "Huevos": 0.5,
+    "Brownie": {"Chocolate negro": 30, "Mantequilla": 20, "Azúcar": 25, "Huevo líquido pasteurizado": 25,
                 "Harina de trigo T55": 12, "Cacao en polvo": 5},
-    "Tarta de Santiago": {"Almendra molida": 50, "Azúcar": 45, "Huevos": 0.6, "Canela molida": 0.3},
+    "Tarta de Santiago": {"Almendra molida": 50, "Azúcar": 45, "Huevo líquido pasteurizado": 30, "Canela molida": 0.3},
     "Galleta de mantequilla": {"Harina de trigo T55": 15, "Mantequilla": 8, "Azúcar": 6},
-    "Ensaimada": {"Harina de fuerza": 60, "Mantequilla": 15, "Azúcar": 12, "Huevos": 0.2,
+    "Ensaimada": {"Harina de fuerza": 60, "Mantequilla": 15, "Azúcar": 12, "Huevo líquido pasteurizado": 10,
                   "Levadura fresca": 3},
 }
 ULTIMO_DIA_ENSAIMADA = 9  # se produjo y vendió hasta el día 9; el día 10 se desactivó
 
 # En el último pedido antes de hoy, el proveedor de lácteos no sirvió estas dos: por eso hoy salen
 # «Bajo mínimo» en Inicio, que es lo que se quiere enseñar en la demo.
-NO_SERVIDAS = {"Mantequilla", "Huevos"}
+NO_SERVIDAS = {"Mantequilla", "Huevo líquido pasteurizado"}
 ULTIMO_PEDIDO = max(d for d in range(HOY) if d % 7 in (0, 3))
 
 # Producción: unidades que se venden en un día normal, lote mínimo y días que aguanta a la venta.
@@ -357,10 +359,9 @@ def cerrar(dia):
         if stock_prod[nombre] > 0:
             mover_prod(dia, 20 * 60 + 35, nombre, -1, "MERMA", cierre, motivo="Se cayó al suelo")
             quitar_de_lotes(nombre, 1)
-    # Los huevos solo los gasta la producción de primera hora: a las 9:10 ya llegó el pedido.
-    if azar.random() < 0.25 and stock_mp["Huevos"] >= 6:
-        mover_mp(dia, 9 * 60 + 10, "Huevos", -azar.randint(2, 6), "MERMA", LUCIA,
-                 motivo="Huevos rotos al descargar")
+    # El huevo solo lo gasta la producción de primera hora: a las 9:10 ya llegó el pedido.
+    if azar.random() < 0.08 and stock_mp["Huevo líquido pasteurizado"] >= 1000:
+        mover_mp(dia, 9 * 60 + 10, "Huevo líquido pasteurizado", -1000, "MERMA", LUCIA, motivo="Brik abierto caducado")
     # Lo que ya no se puede vender mañana se retira como merma.
     for nombre, (_, _, dura) in PLAN.items():
         caducado = sum(c for d, c in lotes[nombre] if dia - d + 1 >= dura)

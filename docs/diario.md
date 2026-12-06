@@ -1556,9 +1556,16 @@ el stock mínimo 0, cómo funciona «Desactivar producto» y dónde se ven las p
     no separa en palabras una variable sin comillas como hace bash, así que la lista de tablas llegó a
     MySQL como un solo nombre. Se repitió con bash.
   - Resultado: 5.397 ventas, 375 producciones y unos 10.000 movimientos; ese día, 54 ventas y 190,80 €.
+- **Problema 3: huevos con decimales.** Al revisar los datos en el emulador, Inicio enseñaba «Huevos:
+  74,4 ud». Las recetas gastan fracciones de huevo (0,4 por magdalena, 0,1 por croissant) y al
+  multiplicar por las unidades producidas el stock queda con decimales; pasaría igual con producciones
+  reales. **Solución:** la materia prima pasa a ser «Huevo líquido pasteurizado», en gramos (briks de
+  1 kg, que es lo que usan los obradores), con las recetas en gramos (1 huevo ≈ 50 g: 5 g por croissant,
+  20 g por magdalena). Se regeneraron los datos y se volvieron a cargar del mismo modo, sin tocar los
+  usuarios; antes se comprobó que no había cambios hechos desde la carga anterior. Ahora: 5.448 ventas;
+  ese día, 57 ventas y 154,90 €.
 
 ### Pendiente
-- Revisar los datos cargados en el emulador.
 - Probar en el emulador «Venta #…» desde el historial.
 - Ensayar el recorrido y grabar el vídeo de reserva.
 - Decidir si se hace el despliegue con Docker Compose o solo se comparan opciones en la memoria.
