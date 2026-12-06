@@ -8,12 +8,10 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import androidx.navigation.toRoute
 import com.horneo.app.HorneoApplication
 import com.horneo.app.data.remote.TicketRespuesta
 import com.horneo.app.data.remote.mensajeDeError
 import com.horneo.app.data.repository.VentaRepository
-import com.horneo.app.ui.navegacion.TicketRuta
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,7 +30,10 @@ class TicketViewModel(
     private val ventaRepository: VentaRepository,
 ) : ViewModel() {
 
-    private val ventaId = savedStateHandle.toRoute<TicketRuta>().ventaId
+    // El ticket se abre por dos rutas: TicketRuta (desde Ventas) y TicketDesdeHistorialRuta (desde el
+    // historial del Almacén). Las dos llaman ventaId a su dato, así que se lee por ese nombre y vale
+    // para cualquiera de ellas.
+    private val ventaId: Long = checkNotNull(savedStateHandle["ventaId"])
 
     private val _estado = MutableStateFlow<TicketUiState>(TicketUiState.Cargando)
     val estado: StateFlow<TicketUiState> = _estado.asStateFlow()

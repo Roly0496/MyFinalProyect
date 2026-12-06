@@ -144,6 +144,15 @@ fun PantallaPrincipal(sesion: Sesion, modifier: Modifier = Modifier) {
             composable<DetalleProduccionRuta> {
                 DetalleProduccionScreen(onVolver = { navController.popBackStack() })
             }
+            composable<TicketDesdeHistorialRuta> { entrada ->
+                // Una venta ya cobrada: sin el botón «Nueva venta», que solo sale al acabar de cobrar.
+                TicketScreen(
+                    ventaId = entrada.toRoute<TicketDesdeHistorialRuta>().ventaId,
+                    recienCobrada = false,
+                    onCerrar = { navController.popBackStack() },
+                    onNuevaVenta = {}
+                )
+            }
             composable<CambiarPasswordRuta> {
                 CambiarPasswordScreen(
                     onCerrar = { navController.popBackStack() },
@@ -186,7 +195,8 @@ fun PantallaPrincipal(sesion: Sesion, modifier: Modifier = Modifier) {
                             )
                         },
                         onEditar = { navController.navigate(FormularioMateriaPrimaRuta(ruta.id)) },
-                        onProduccion = { id -> navController.navigate(DetalleProduccionRuta(id)) }
+                        onProduccion = { id -> navController.navigate(DetalleProduccionRuta(id)) },
+                        onVenta = { id -> navController.navigate(TicketDesdeHistorialRuta(id)) }
                     )
                 }
                 composable<DetalleProductoRuta> { entrada ->
@@ -208,7 +218,8 @@ fun PantallaPrincipal(sesion: Sesion, modifier: Modifier = Modifier) {
                         onIngrediente = { ingrediente ->
                             navController.navigate(FormularioIngredienteRuta(ruta.id, ruta.nombre, ingrediente.id))
                         },
-                        onProduccion = { id -> navController.navigate(DetalleProduccionRuta(id)) }
+                        onProduccion = { id -> navController.navigate(DetalleProduccionRuta(id)) },
+                        onVenta = { id -> navController.navigate(TicketDesdeHistorialRuta(id)) }
                     )
                 }
                 composable<FormularioIngredienteRuta> { entrada ->

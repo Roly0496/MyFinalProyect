@@ -102,6 +102,12 @@ data object NuevaVentaRuta
 @Serializable
 data class TicketRuta(val ventaId: Long, val recienCobrada: Boolean = false)
 
+// El mismo ticket, abierto desde «Venta #…» en el historial del Almacén. Va fuera de las pestañas, como
+// el detalle de producción: si se abriera la TicketRuta de Ventas, la barra marcaría Ventas aunque
+// Atrás volviera al Almacén.
+@Serializable
+data class TicketDesdeHistorialRuta(val ventaId: Long)
+
 // Cuenta no es una pestaña: se abre con el icono de la barra superior desde cualquiera de ellas.
 @Serializable
 data object CuentaRuta

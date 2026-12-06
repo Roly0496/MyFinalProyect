@@ -59,6 +59,7 @@ fun DetalleProductoScreen(
     onAnadirIngrediente: () -> Unit,
     onIngrediente: (IngredienteRespuesta) -> Unit,
     onProduccion: (Long) -> Unit,
+    onVenta: (Long) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: DetalleProductoViewModel = viewModel(factory = DetalleProductoViewModel.factory(esAdmin)),
 ) {
@@ -138,7 +139,7 @@ fun DetalleProductoScreen(
                     }
                 }
                 // Los movimientos de productos siempre son en unidades.
-                seccionHistorial(estadoActual.movimientos, Unidad.UNIDAD, onProduccion)
+                seccionHistorial(estadoActual.movimientos, Unidad.UNIDAD, onProduccion, onVenta)
             }
         }
     }
