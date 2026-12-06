@@ -1376,3 +1376,119 @@ Sirve como base para redactar la memoria.
 - Decidir si se hace el despliegue con Docker Compose o solo se comparan opciones en la memoria.
 - Repaso general de la app como administrador y como empleado.
 - Memoria y presentación.
+
+## 05/12/2026
+
+Cinco cuestiones de Rolando al probar la app: las unidades de medida, el mensaje de los números,
+el stock mínimo 0, cómo funciona «Desactivar producto» y dónde se ven las producciones.
+
+### Mensaje de los números no válidos
+- Si se escribía `-5`, salía «Escribe solo números, por ejemplo…», que no dice cuál es el problema
+  (`leerCantidad` no acepta el signo menos).
+- **Decisión:** dos mensajes según el campo. Donde el 0 no vale (cantidad de la receta, entradas y
+  mermas): «Escribe solo números positivos». Donde el 0 sí vale (stock mínimo, precios y el stock real
+  de un ajuste): «Escribe solo números, sin signo menos», porque el 0 no es positivo y el mensaje
+  mentiría.
+
+### Stock mínimo 0
+- Pregunta: por qué no se puede poner 0. Revisado en las tres capas: la app lo acepta (incluso dice
+  «puede ser 0»), el backend tiene `@PositiveOrZero` y la base de datos `CHECK (stock_minimo >= 0)`.
+  Los avisos de Inicio también lo tienen en cuenta (no dividen entre 0).
+- Probado en el emulador: se guarda y sale «Mínimo 0 g». No era un fallo; no se sabe qué se vio.
+
+### Unidades en kilos y litros
+- Hay tres unidades (`GRAMO`, `MILILITRO`, `UNIDAD`) y todo se guarda en la unidad base, para que las
+  recetas y el stock resten siempre en la misma unidad. Se decidió **no tocar la base de datos**.
+- **Corrección de un error mío al explicarlo:** dije que «25 000 g se ven como 25 kg», pero solo el
+  precio se mostraba por kilo; las cantidades salían siempre en gramos («25.000 g»).
+- **Decisión:** se muestra y se escribe en kg o l, pero se sigue guardando en g o ml.
+  - Mostrar (`Formato.kt`): desde 1000 y solo si son gramos enteros («25 kg», «1,25 kg»). 1234,5 g se
+    queda en gramos: en kilos serían 1,2345 kg y se perdería información al redondear.
+  - Escribir: selector «g | kg» (o «ml | l») al lado del campo en entradas, mermas, ajustes y stock
+    mínimo (componente `SelectorUnidadGrande`). En kg se admiten tres decimales (1,250 kg = 1250 g).
+  - El selector de unidad de la materia prima pasa a decir «g / kg», «ml / l» y «Unidades».
+- **Detalle técnico:** para pasar de kg a g se usa `movePointRight(3)` y no `multiply(1000)`.
+  `1.250 × 1000` da `1250.000` (tres decimales, más de los que admite la columna), mientras que mover
+  la coma da `1250`.
+- Probado en el emulador: entrada de 25 kg (el stock pasa de 100 g a 25,1 kg y se quita «Bajo
+  mínimo»), historial en kg y stock mínimo cambiado de g a kg en la edición.
+
+### Desactivar y volver a activar productos
+- Cómo funciona desactivar: es un **borrado lógico** (`activo = false`). El producto deja de salir en
+  las listas y no se puede vender ni producir, pero sus ventas, producciones y movimientos se
+  conservan, porque siguen apuntando a él.
+- **Problema encontrado: no había forma de volver a activarlo.** Y peor: el nombre sigue ocupado. Si se
+  desactivaba «Croissant» y se intentaba crear otra vez, salía «Ya existe un producto llamado
+  Croissant», pero no se veía en ninguna parte. Un callejón sin salida.
+- **Solución:**
+  - Backend: `GET /api/productos/desactivados` y `POST /api/productos/{id}/activar` (`@SoloAdmin`),
+    como en usuarios. `/desactivados` no choca con `/{id}` porque Spring prefiere la ruta fija.
+  - El mensaje del nombre repetido dice dónde encontrarlo si el otro está desactivado: «…pero está
+    desactivado. Puedes activarlo desde Productos desactivados.». Pasa también al renombrar, así que
+    las dos comprobaciones se juntan en `comprobarNombreLibre`.
+  - App: enlace «Ver productos desactivados» al final de la lista de productos (donde lo buscaría
+    quien no encuentra uno) y pantalla con un botón «Activar» en cada uno. `ContenidoLista` recibe un
+    `pie` opcional para poner el enlace después de la última fila.
+- Probado en el emulador: desactivar el zumo, intentar crearlo otra vez (sale el mensaje nuevo) y
+  activarlo desde la lista (vuelve con su stock de 10 ud).
+
+### Materias primas: también se pueden volver a activar
+- Tenían el mismo problema que los productos y se resuelve igual: `/api/materias-primas/desactivadas`,
+  `.../{id}/activar` y el mensaje del nombre repetido.
+- **Problema evitado: un producto activo con una materia prima desactivada.** No se puede desactivar una
+  materia prima si la usa un producto activo, pero sí si solo la usan productos desactivados. Si
+  después se activaba uno de esos productos, al producirlo se gastaría una materia prima que no sale
+  en el almacén: justo lo que la regla de desactivar quiere evitar. **Solución:** al activar un
+  producto se comprueba su receta: «No se puede activar Croissant: su receta usa Harina, que está
+  desactivada. Actívala antes.».
+- En la app, en lugar de copiar las pantallas de productos, se hace una **pantalla genérica**
+  (`DesactivadosScreen<T>` y `DesactivadosViewModel<T>`, como `ContenidoLista<T>`). Lo que cambia entre
+  los dos casos (cómo se pide la lista, cómo se activa y el texto de cada fila) llega como funciones.
+- El aviso al activar dice «Se ha activado Harina» y no «Harina activado»: vale para los dos géneros.
+- **Problema: el error se cortaba.** Al probarlo, el error de activar un producto salía en un Toast y se
+  cortaba en «…que está de…»: desde Android 12 un Toast solo enseña dos líneas, y se perdía justo lo
+  que hay que hacer («Actívala antes»). **Solución:** los errores van en un diálogo, entero y hasta
+  que se pulsa «Entendido». El aviso corto de éxito sigue siendo un Toast.
+- Probado en el emulador con datos de prueba («Canela prueba» y «Rollo prueba», que la usa en su
+  receta): desactivar el producto y luego la canela, intentar activar el producto (sale el diálogo),
+  activar la canela y después el producto, que ya se puede.
+- Al abrir «Materias primas desactivadas» apareció **Maicena (9 kg)**, desactivada antes y que hasta
+  ahora no se podía ver. Es justo el problema que esto resuelve.
+
+### Detalle de cada producción
+- Pregunta: dónde se ve la «Producción #45» del historial. Cada producción se guardaba, pero ninguna
+  pantalla llevaba a ella y la pestaña Producción no mostraba el número.
+- Lo que gastó cada producción ya estaba guardado: son sus movimientos de tipo `PRODUCCION`. Nuevo
+  endpoint `GET /api/producciones/{id}/consumos` (para los dos roles: son cantidades, sin precios).
+- **Decisión:** los consumos salen de los movimientos y no de la receta actual. Si la receta cambia
+  después, el detalle sigue diciendo lo que se gastó de verdad. Hay una prueba que lo comprueba
+  cambiando la receta después de producir.
+- App: pantalla «Producción #135» con el producto, las unidades, quién, cuándo y las materias primas
+  gastadas. Se abre al tocar «Producción #…» en un historial o una fila de la pestaña Producción, que
+  ahora muestra el número.
+- **Decisión de navegación:** la ruta va fuera de las pestañas (como Cuenta), porque se abre desde dos.
+  Dentro de una, al abrirla desde la otra la barra marcaría la pestaña equivocada (el problema que se
+  resolvió en Inicio). Fuera, Atrás vuelve siempre a donde se estaba.
+- «Venta #…» en el historial tampoco abre el ticket. Queda pendiente de decidir: el ticket está en la
+  pestaña Ventas y abrirlo desde Almacén tiene el mismo problema con la barra.
+- Probado en el emulador: desde el historial de la harina y desde la pestaña Producción (al volver se
+  conserva el día elegido).
+
+### Problema con git al separar dos commits
+- Para separar «reactivar productos» y «detalle de producción», que compartían tres archivos, se
+  preparó solo una parte y se comprobó que compilaba sola apartando el resto con `git stash
+  --keep-index`. Al recuperarlo (`git stash pop`) hubo un conflicto en `Destinos.kt`, porque la versión
+  preparada a mano y la completa tocaban las mismas líneas.
+- No se perdió nada: git deja el stash guardado si hay conflicto. Se resolvió con la versión completa
+  del stash, se comprobó archivo por archivo que todo coincidía y después se borró el stash.
+- Lección: antes de borrar un stash, comprobar que lo recuperado es idéntico.
+
+### Pruebas
+- Android: 105 pruebas unitarias. Backend: 28 (tres nuevas en productos, tres en materias primas y
+  dos en el ciclo principal). Todas correctas.
+
+### Pendiente
+- Decidir si «Venta #…» del historial abre el ticket.
+- Decidir si se hace el despliegue con Docker Compose o solo se comparan opciones en la memoria.
+- Repaso general de la app como administrador y como empleado.
+- Memoria y presentación.
