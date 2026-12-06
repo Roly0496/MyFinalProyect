@@ -1,0 +1,8 @@
+# Lo que Docker no copia al construir la imagen: lo que se genera al compilar, la configuración local
+# y, sobre todo, los archivos con contraseñas o datos (no deben acabar dentro de una imagen).
+target/
+.idea/
+*.iml
+secrets.properties
+demo/
+HELP.md

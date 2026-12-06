@@ -6,3 +6,6 @@
 # Archivos de Android Studio al abrir la carpeta raíz (no es un proyecto)
 /.idea/
 /.gradle/
+
+# Contraseñas del despliegue con Docker Compose (se copia de .env.example)
+.env

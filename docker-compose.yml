@@ -1,0 +1,56 @@
+# Despliegue de Horneo con Docker Compose: MySQL y el backend, cada uno en su contenedor.
+#
+#   cp .env.example .env      (y rellenar las contraseñas; .env no se sube a Git)
+#   docker compose up -d --build
+#
+# El backend queda en http://localhost:8080, igual que al arrancarlo desde IntelliJ, así que la app
+# se conecta sin cambiar nada. Esta base de datos es otra, dentro de Docker: la de trabajo no se toca.
+# Para pararlo: docker compose down  (los datos se conservan en el volumen «datos-mysql»).
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      # Hora de España: sin esto, el contenedor usa UTC (una o dos horas menos).
+      TZ: Europe/Madrid
+      MYSQL_DATABASE: horneo
+      MYSQL_USER: horneo
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Falta MYSQL_PASSWORD en .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Falta MYSQL_ROOT_PASSWORD en .env}
+    volumes:
+      # Los datos viven en un volumen: sobreviven aunque el contenedor se borre y se vuelva a crear.
+      - datos-mysql:/var/lib/mysql
+    # Sin «ports»: MySQL solo es accesible desde el backend, dentro de la red de Docker. Así tampoco
+    # choca con el MySQL que ya hay instalado en el ordenador (puerto 3306).
+    healthcheck:
+      # El backend no arranca hasta que MySQL responde (si no, fallaría al conectarse).
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u horneo -p\"$$MYSQL_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      # Hora de España: las ventas, producciones y movimientos se guardan con la hora del backend,
+      # y «hoy» tiene que empezar a medianoche de aquí, no de UTC.
+      TZ: Europe/Madrid
+      # Dentro de la red de Docker, MySQL se llama como su servicio: «mysql».
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/horneo
+      SPRING_DATASOURCE_USERNAME: horneo
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD}
+      # Spring traduce estas variables a horneo.admin.username, horneo.admin.password y
+      # horneo.jwt.secreto, las mismas propiedades que en local están en secrets.properties.
+      HORNEO_ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      HORNEO_ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Falta ADMIN_PASSWORD en .env}
+      HORNEO_JWT_SECRETO: ${JWT_SECRETO:?Falta JWT_SECRETO en .env}
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+volumes:
+  datos-mysql:
