@@ -32,3 +32,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Copia de los datos propios que guarda demo/preparar-demo.sh (tiene datos y contraseñas cifradas)
+demo/copia-datos-propios.sql
