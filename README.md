@@ -171,7 +171,8 @@ Las pruebas del servidor necesitan MySQL en marcha y usan la base de datos de de
 
 - [Diario de desarrollo](docs/diario.md): decisiones técnicas y problemas resueltos, en orden cronológico.
 - [Guía de pantallas](docs/guia-pantallas.md): mapa de navegación y qué puede hacer cada rol en cada pantalla.
-- [Modelo entidad-relación](docs/diagramas/modelo-er.md).
+- [Diagramas](docs/diagramas/README.md): arquitectura, casos de uso, clases, secuencia de una venta, modelo entidad-relación y Gantt.
+- [Diseño](docs/diseno/README.md): maqueta, icono y paleta de colores.
 
 ## Autor
 
