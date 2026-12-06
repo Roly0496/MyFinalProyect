@@ -11,7 +11,7 @@ public interface MateriaPrimaRepository extends JpaRepository<MateriaPrima, Long
 
 	Optional<MateriaPrima> findByNombre(String nombre);
 
-	boolean existsByNombre(String nombre);
-
 	List<MateriaPrima> findByActivoTrueOrderByNombreAsc();
+
+	List<MateriaPrima> findByActivoFalseOrderByNombreAsc();
 }

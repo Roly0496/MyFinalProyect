@@ -64,6 +64,13 @@ interface HorneoApi {
     @DELETE("api/materias-primas/{id}")
     suspend fun desactivarMateriaPrima(@Path("id") id: Long)
 
+    // Como en productos: las desactivadas se piden aparte para poder activarlas otra vez.
+    @GET("api/materias-primas/desactivadas")
+    suspend fun materiasPrimasDesactivadas(): List<MateriaPrimaRespuesta>
+
+    @POST("api/materias-primas/{id}/activar")
+    suspend fun activarMateriaPrima(@Path("id") id: Long)
+
     @GET("api/productos")
     suspend fun productos(): List<ProductoRespuesta>
 

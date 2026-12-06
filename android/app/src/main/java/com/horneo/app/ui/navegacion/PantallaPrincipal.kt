@@ -23,7 +23,6 @@ import androidx.navigation.toRoute
 import com.horneo.app.data.local.Sesion
 import com.horneo.app.data.remote.Rol
 import com.horneo.app.ui.almacen.AlmacenScreen
-import com.horneo.app.ui.almacen.ProductosDesactivadosScreen
 import com.horneo.app.ui.almacen.DetalleMateriaPrimaScreen
 import com.horneo.app.ui.almacen.DetalleProductoScreen
 import com.horneo.app.ui.almacen.ElementoMovimiento
@@ -31,6 +30,8 @@ import com.horneo.app.ui.almacen.FormularioIngredienteScreen
 import com.horneo.app.ui.almacen.FormularioMateriaPrimaScreen
 import com.horneo.app.ui.almacen.FormularioMovimientoScreen
 import com.horneo.app.ui.almacen.FormularioProductoScreen
+import com.horneo.app.ui.almacen.MateriasPrimasDesactivadasScreen
+import com.horneo.app.ui.almacen.ProductosDesactivadosScreen
 import com.horneo.app.ui.cuenta.CambiarPasswordScreen
 import com.horneo.app.ui.cuenta.CuentaScreen
 import com.horneo.app.ui.inicio.InicioScreen
@@ -162,11 +163,15 @@ fun PantallaPrincipal(sesion: Sesion, modifier: Modifier = Modifier) {
                         esAdmin = sesion.rol == Rol.ADMIN,
                         onNuevaMateriaPrima = { navController.navigate(FormularioMateriaPrimaRuta()) },
                         onNuevoProducto = { navController.navigate(FormularioProductoRuta()) },
-                        onProductosDesactivados = { navController.navigate(ProductosDesactivadosRuta) }
+                        onProductosDesactivados = { navController.navigate(ProductosDesactivadosRuta) },
+                        onMateriasPrimasDesactivadas = { navController.navigate(MateriasPrimasDesactivadasRuta) }
                     )
                 }
                 composable<ProductosDesactivadosRuta> {
                     ProductosDesactivadosScreen(onVolver = { navController.popBackStack() })
+                }
+                composable<MateriasPrimasDesactivadasRuta> {
+                    MateriasPrimasDesactivadasScreen(onVolver = { navController.popBackStack() })
                 }
                 composable<DetalleMateriaPrimaRuta> { entrada ->
                     // toRoute convierte la entrada de navegación en la ruta con sus datos (id y nombre).

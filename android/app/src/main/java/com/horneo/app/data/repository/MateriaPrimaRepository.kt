@@ -39,4 +39,9 @@ class MateriaPrimaRepository(private val api: HorneoApi) {
     }
 
     suspend fun desactivar(id: Long): Result<Unit> = runCatching { api.desactivarMateriaPrima(id) }
+
+    suspend fun listarDesactivadas(): Result<List<MateriaPrimaRespuesta>> =
+        runCatching { api.materiasPrimasDesactivadas() }
+
+    suspend fun activar(id: Long): Result<Unit> = runCatching { api.activarMateriaPrima(id) }
 }

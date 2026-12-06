@@ -97,6 +97,21 @@ public class ProductoService {
 	@Transactional
 	public void activar(Long id) {
 		Producto producto = obtener(id);
+		// Una materia prima se puede desactivar si solo la usan productos desactivados. Si uno de ellos
+		// se activara así, al producirlo se gastaría una materia prima que no sale en el almacén
+		// (justo lo que impide la regla de desactivar). Hay que activarla primero.
+		List<String> desactivadas = ingredienteRepository.findByProductoId(id).stream()
+				.map(Ingrediente::getMateriaPrima)
+				.filter(materiaPrima -> !materiaPrima.isActivo())
+				.map(MateriaPrima::getNombre)
+				.sorted()
+				.toList();
+		if (!desactivadas.isEmpty()) {
+			throw new ReglaNegocioException("No se puede activar " + producto.getNombre() + ": su receta usa "
+					+ String.join(", ", desactivadas) + (desactivadas.size() == 1
+							? ", que está desactivada. Actívala antes."
+							: ", que están desactivadas. Actívalas antes."));
+		}
 		producto.setActivo(true);
 	}
 

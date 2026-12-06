@@ -52,6 +52,7 @@ fun AlmacenScreen(
     onNuevaMateriaPrima: () -> Unit,
     onNuevoProducto: () -> Unit,
     onProductosDesactivados: () -> Unit,
+    onMateriasPrimasDesactivadas: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: AlmacenViewModel = viewModel(factory = AlmacenViewModel.Factory)
 ) {
@@ -91,6 +92,7 @@ fun AlmacenScreen(
                     onReintentar = viewModel::cargarMateriasPrimas,
                     clave = { it.id },
                     margenInferior = margenInferior,
+                    pie = enlaceDesactivados(esAdmin, "Ver materias primas desactivadas", onMateriasPrimasDesactivadas),
                 ) { materiaPrima -> FilaMateriaPrima(materiaPrima, onClick = { onMateriaPrimaClick(materiaPrima) }) }
 
                 else -> ContenidoLista(
@@ -99,17 +101,7 @@ fun AlmacenScreen(
                     onReintentar = viewModel::cargarProductos,
                     clave = { it.id },
                     margenInferior = margenInferior,
-                    // Al final de la lista, donde lo buscaría quien no encuentra un producto.
-                    pie = if (esAdmin) {
-                        {
-                            TextButton(
-                                onClick = onProductosDesactivados,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
-                            ) { Text("Ver productos desactivados") }
-                        }
-                    } else {
-                        null
-                    },
+                    pie = enlaceDesactivados(esAdmin, "Ver productos desactivados", onProductosDesactivados),
                 ) { producto -> FilaProducto(producto, onClick = { onProductoClick(producto) }) }
             }
 
@@ -128,6 +120,19 @@ fun AlmacenScreen(
         }
     }
 }
+
+// Enlace al final de cada lista, donde lo buscaría quien no encuentra algo. Solo para el administrador:
+// para el empleado no hay pie (null).
+private fun enlaceDesactivados(esAdmin: Boolean, texto: String, onClick: () -> Unit): (@Composable () -> Unit)? =
+    if (esAdmin) {
+        {
+            TextButton(onClick = onClick, modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) {
+                Text(texto)
+            }
+        }
+    } else {
+        null
+    }
 
 @Composable
 private fun FilaMateriaPrima(materiaPrima: MateriaPrimaRespuesta, onClick: () -> Unit) {

@@ -30,6 +30,11 @@ public class MateriaPrimaService {
 		return materiaPrimaRepository.findByActivoTrueOrderByNombreAsc();
 	}
 
+	// Como en productos: para poder volver a activarlas y que su nombre no quede ocupado sin que se vea.
+	public List<MateriaPrima> listarDesactivadas() {
+		return materiaPrimaRepository.findByActivoFalseOrderByNombreAsc();
+	}
+
 	public MateriaPrima obtener(Long id) {
 		return materiaPrimaRepository.findById(id)
 				.orElseThrow(() -> new RecursoNoEncontradoException("No existe la materia prima con id " + id));
@@ -38,9 +43,7 @@ public class MateriaPrimaService {
 	@Transactional
 	public MateriaPrima crear(String nombre, Unidad unidad, BigDecimal stockMinimo, BigDecimal precioUnitario) {
 		String nombreLimpio = nombre.trim();
-		if (materiaPrimaRepository.existsByNombre(nombreLimpio)) {
-			throw new ReglaNegocioException("Ya existe una materia prima llamada " + nombreLimpio);
-		}
+		comprobarNombreLibre(nombreLimpio, null);
 		MateriaPrima materiaPrima = new MateriaPrima(nombreLimpio, unidad);
 		materiaPrima.setStockMinimo(stockMinimo);
 		materiaPrima.setPrecioUnitario(precioUnitario);
@@ -51,16 +54,32 @@ public class MateriaPrimaService {
 	public MateriaPrima actualizar(Long id, String nombre, BigDecimal stockMinimo, BigDecimal precioUnitario) {
 		MateriaPrima materiaPrima = obtener(id);
 		String nombreLimpio = nombre.trim();
-		boolean nombreUsadoPorOtra = materiaPrimaRepository.findByNombre(nombreLimpio)
-				.filter(otra -> !otra.getId().equals(id))
-				.isPresent();
-		if (nombreUsadoPorOtra) {
-			throw new ReglaNegocioException("Ya existe una materia prima llamada " + nombreLimpio);
-		}
+		comprobarNombreLibre(nombreLimpio, id);
 		materiaPrima.setNombre(nombreLimpio);
 		materiaPrima.setStockMinimo(stockMinimo);
 		materiaPrima.setPrecioUnitario(precioUnitario);
 		return materiaPrima;
+	}
+
+	// El nombre no se puede repetir, tampoco con una desactivada; en ese caso se dice dónde encontrarla.
+	// idPropio es null al crear; al editar, la que se edita puede conservar su nombre.
+	private void comprobarNombreLibre(String nombre, Long idPropio) {
+		materiaPrimaRepository.findByNombre(nombre)
+				.filter(otra -> !otra.getId().equals(idPropio))
+				.ifPresent(otra -> {
+					throw new ReglaNegocioException(otra.isActivo()
+							? "Ya existe una materia prima llamada " + nombre
+							: "Ya existe una materia prima llamada " + nombre
+									+ ", pero está desactivada. Puedes activarla desde Materias primas desactivadas.");
+				});
+	}
+
+	// Vuelve al almacén con el stock, el mínimo y el precio que tenía. No hay nada que comprobar:
+	// una materia prima activa que no usa ninguna receta no causa ningún problema.
+	@Transactional
+	public void activar(Long id) {
+		MateriaPrima materiaPrima = obtener(id);
+		materiaPrima.setActivo(true);
 	}
 
 	@Transactional

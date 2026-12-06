@@ -155,6 +155,23 @@ class CicloPrincipalTest {
 	}
 
 	@Test
+	void noSePuedeActivarUnProductoCuyaRecetaUsaUnaMateriaPrimaDesactivada() {
+		// Con el croissant desactivado, la harina ya se puede desactivar (solo la usa él).
+		productoService.desactivar(croissant.getId());
+		materiaPrimaService.desactivar(harina.getId());
+
+		assertThatThrownBy(() -> productoService.activar(croissant.getId()))
+				.isInstanceOf(ReglaNegocioException.class)
+				.hasMessage("No se puede activar TEST Croissant: su receta usa TEST Harina, que está desactivada. Actívala antes.");
+		assertThat(productoService.obtener(croissant.getId()).isActivo()).isFalse();
+
+		// Activando antes la harina, ya se puede.
+		materiaPrimaService.activar(harina.getId());
+		productoService.activar(croissant.getId());
+		assertThat(productoService.obtener(croissant.getId()).isActivo()).isTrue();
+	}
+
+	@Test
 	void noSePuedeDesactivarUnaMateriaPrimaQueUsaUnaReceta() {
 		assertThatThrownBy(() -> materiaPrimaService.desactivar(harina.getId()))
 				.isInstanceOf(ReglaNegocioException.class)

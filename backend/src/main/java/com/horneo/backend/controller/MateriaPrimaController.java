@@ -48,6 +48,15 @@ public class MateriaPrimaController {
 				.toList();
 	}
 
+	// Ruta fija: Spring la elige antes que /{id}.
+	@GetMapping("/desactivadas")
+	@SoloAdmin
+	public List<MateriaPrimaRespuesta> listarDesactivadas() {
+		return materiaPrimaService.listarDesactivadas().stream()
+				.map(MateriaPrimaRespuesta::de)
+				.toList();
+	}
+
 	@GetMapping("/{id}")
 	public MateriaPrimaRespuesta obtener(@PathVariable Long id,
 			@RequestAttribute(AutenticacionInterceptor.ATRIBUTO_USUARIO) Usuario usuario) {
@@ -83,6 +92,14 @@ public class MateriaPrimaController {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	public void desactivar(@PathVariable Long id) {
 		materiaPrimaService.desactivar(id);
+	}
+
+	// Como en productos y usuarios: DELETE desactiva y POST .../activar lo deshace.
+	@PostMapping("/{id}/activar")
+	@SoloAdmin
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void activar(@PathVariable Long id) {
+		materiaPrimaService.activar(id);
 	}
 
 	@GetMapping("/{id}/movimientos")

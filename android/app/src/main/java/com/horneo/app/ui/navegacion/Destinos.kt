@@ -59,6 +59,10 @@ data class DetalleProduccionRuta(val id: Long)
 @Serializable
 data object ProductosDesactivadosRuta
 
+// Materias primas desactivadas, igual que los productos.
+@Serializable
+data object MateriasPrimasDesactivadasRuta
+
 // Añadir un ingrediente a la receta (ingredienteId = NUEVO_INGREDIENTE) o cambiar uno que ya está.
 // Lleva el nombre del producto para el título, como el formulario de movimientos.
 @Serializable
